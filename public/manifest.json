@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "İşletme Ödeme Takip",
-  "short_name": "Ödeme Takip",
-  "description": "İşletme öğrenci ödeme takip öğretmen uygulaması",
+  "name": "Çorum Mesem",
+  "short_name": "Çorum Mesem",
+  "description": "Çorum Mesem İşletme Öğrenci Ödeme Takip",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

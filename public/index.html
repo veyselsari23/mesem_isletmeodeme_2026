@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0f4c81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Ödeme Takip" />
+  <meta name="apple-mobile-web-app-title" content="Çorum Mesem" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="manifest" href="/manifest.json" />
-  <title>İşletme Ödeme Takip</title>
+  <title>Çorum Mesem</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
     html, body {
@@ -417,6 +417,10 @@
           <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu yapıştırın..." autocomplete="off" />
           <button type="submit" class="btn btn-outline" style="width: 100%;">Kod ile Giriş Yap</button>
         </form>
+
+        <button id="loginInstallBtn" type="button" class="btn btn-sm btn-outline hidden" style="width:100%; margin-top:12px;">
+          📲 Ana Ekrana Ekle (Çorum Mesem)
+        </button>
       </div>
     </div>
 
@@ -427,8 +431,9 @@
           <div class="topbar-title" id="teacherName">Öğretmen</div>
           <div class="topbar-sub" id="periodTitle">Ödeme Listesi</div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <select id="teacherPeriodSelect" class="hidden" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:600; max-width:140px;"></select>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <select id="teacherPeriodSelect" class="hidden" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:600; max-width:130px;"></select>
+          <button id="headerInstallBtn" type="button" class="topbar-logout hidden" title="Ana Ekrana Ekle">📲 Ekle</button>
           <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
         </div>
       </header>
@@ -502,6 +507,17 @@
           <button id="sheetClearBtn" type="button" class="btn btn-danger-outline">Ödemeyi İptal Et</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Home Screen Install Guide Modal -->
+  <div id="installGuideModal" class="modal-backdrop hidden">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative; text-align:center;">
+      <button id="installGuideClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <img src="/icon-192.png" alt="Çorum Mesem" style="width:64px; height:64px; border-radius:16px; margin:4px auto 10px; box-shadow:0 4px 12px rgba(15,76,129,0.2);" />
+      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Çorum Mesem</div>
+      <p id="installGuideText" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
+      <button id="installGuideOk" type="button" class="btn btn-primary" style="width:100%;">Tamam</button>
     </div>
   </div>
 
@@ -1065,12 +1081,33 @@
       document.getElementById('installBanner').classList.remove('hidden');
     }
 
-    document.getElementById('installAppBtn').addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      document.getElementById('installBanner').classList.add('hidden');
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('installBanner').classList.add('hidden');
+        return;
+      }
+      document.getElementById('installGuideText').textContent = isIos
+        ? 'Safari alt menüsünden Paylaş (↑) simgesine dokunup "Ana Ekrana Ekle" seçeneğini seçin. Telefonunuzda "Çorum Mesem" simgesi oluşacaktır.'
+        : 'Tarayıcının sağ üst menüsünden (⋮) "Ana ekrana ekle" veya "Uygulamayı yükle" seçeneğine dokunun. Telefonunuzda "Çorum Mesem" simgesi oluşacaktır.';
+      document.getElementById('installGuideModal').classList.remove('hidden');
+    }
+
+    if (!isStandalone) {
+      document.getElementById('headerInstallBtn').classList.remove('hidden');
+      document.getElementById('loginInstallBtn').classList.remove('hidden');
+    }
+
+    document.getElementById('headerInstallBtn').addEventListener('click', triggerInstall);
+    document.getElementById('loginInstallBtn').addEventListener('click', triggerInstall);
+    document.getElementById('installAppBtn').addEventListener('click', triggerInstall);
+    document.getElementById('installGuideClose').addEventListener('click', () => {
+      document.getElementById('installGuideModal').classList.add('hidden');
+    });
+    document.getElementById('installGuideOk').addEventListener('click', () => {
+      document.getElementById('installGuideModal').classList.add('hidden');
     });
 
     document.getElementById('dismissInstallBtn').addEventListener('click', () => {
