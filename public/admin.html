@@ -828,6 +828,8 @@
         tr.querySelector('[data-select]').addEventListener('click', async () => {
           selectedPeriodId = p.id;
           await refreshAll();
+          document.querySelector('[data-tab="payments"]').click();
+          showToast(`${p.name} ödeme listesi görüntüleniyor.`);
         });
         const actBtn = tr.querySelector('[data-activate]');
         if (actBtn) {
