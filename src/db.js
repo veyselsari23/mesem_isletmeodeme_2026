@@ -137,6 +137,14 @@ if (!getSetting('admin_password_hash')) {
   setSetting('admin_password_hash', hashPassword(initialPass));
 }
 
+if (getSetting('data_entry_open') === null) {
+  setSetting('data_entry_open', '1');
+}
+
+function isDataEntryOpen() {
+  return getSetting('data_entry_open', '1') !== '0';
+}
+
 // Migrate legacy single-period payments into periods table if needed
 const legacyOrphan = db.prepare('SELECT COUNT(*) AS cnt FROM payments WHERE period_id IS NULL').get().cnt;
 if (legacyOrphan > 0) {
@@ -212,4 +220,5 @@ module.exports = {
   getOrCreateTeacher,
   getActivePeriod,
   getPeriodById,
+  isDataEntryOpen,
 };

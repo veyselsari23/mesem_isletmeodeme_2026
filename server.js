@@ -18,6 +18,7 @@ const {
   getOrCreateTeacher,
   getActivePeriod,
   getPeriodById,
+  isDataEntryOpen,
 } = require('./src/db');
 const {
   importRadGridFile,
@@ -112,7 +113,14 @@ app.get('/t/:token', (req, res) => {
   res.redirect(`/?k=${encodeURIComponent(teacher.qr_token)}`);
 });
 
+app.get('/api/teacher/status', (_req, res) => {
+  res.json({ dataEntryOpen: isDataEntryOpen() });
+});
+
 app.post('/api/teacher/auth', (req, res) => {
+  if (!isDataEntryOpen()) {
+    return res.status(403).json({ systemClosed: true, error: 'Sistem veri girişine kapatılmıştır.' });
+  }
   const token = String(req.body?.token || '').trim();
   // Allow pasting full URL like https://.../t/TOKEN
   const extracted = token.includes('/t/') ? token.split('/t/').pop().split(/[?#]/)[0] : token;
@@ -136,6 +144,9 @@ app.post('/api/teacher/logout', (_req, res) => {
 });
 
 app.get('/api/teacher/me', (req, res) => {
+  if (!isDataEntryOpen()) {
+    return res.status(403).json({ systemClosed: true, error: 'Sistem veri girişine kapatılmıştır.' });
+  }
   const teacher = getTeacherFromRequest(req);
   if (!teacher) {
     return res.status(401).json({ error: 'Oturum bulunamadı.' });
@@ -216,6 +227,12 @@ app.get('/api/teacher/me', (req, res) => {
 });
 
 app.post('/api/teacher/payment/:id', (req, res) => {
+  if (!isDataEntryOpen()) {
+    return res.status(403).json({
+      systemClosed: true,
+      error: 'Sistem veri girişine kapatılmıştır. Kayıt işlemi yapılamaz.',
+    });
+  }
   const teacher = getTeacherFromRequest(req);
   if (!teacher) {
     return res.status(401).json({ error: 'Oturum bulunamadı.' });
@@ -436,13 +453,22 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
     publicBaseUrl: getSetting('public_base_url', ''),
     detectedBaseUrl: getBaseUrl(req),
     lanIps: getLanIps().map((ip) => `http://${ip}:${PORT}`),
+    dataEntryOpen: isDataEntryOpen(),
   });
 });
 
 app.post('/api/admin/settings', requireAdmin, (req, res) => {
-  const publicBaseUrl = String(req.body?.publicBaseUrl || '').trim();
-  setSetting('public_base_url', publicBaseUrl);
-  res.json({ ok: true, publicBaseUrl });
+  if (req.body?.publicBaseUrl !== undefined) {
+    setSetting('public_base_url', String(req.body.publicBaseUrl || '').trim());
+  }
+  if (typeof req.body?.dataEntryOpen === 'boolean') {
+    setSetting('data_entry_open', req.body.dataEntryOpen ? '1' : '0');
+  }
+  res.json({
+    ok: true,
+    publicBaseUrl: getSetting('public_base_url', ''),
+    dataEntryOpen: isDataEntryOpen(),
+  });
 });
 
 app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req, res) => {

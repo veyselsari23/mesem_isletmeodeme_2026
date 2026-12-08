@@ -365,6 +365,25 @@
 </head>
 <body>
   <div class="mobile-shell">
+    <!-- System Closed Screen -->
+    <div id="systemClosedView" class="login-wrap hidden">
+      <div class="card login-card">
+        <div class="qr-icon" style="background: var(--danger-soft); color: var(--danger);">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h2 style="margin: 0 0 8px; font-size: 21px; color: var(--danger);">Sistem Kapandı</h2>
+        <p id="systemClosedMsg" style="margin: 0 0 20px; color: var(--muted); font-size: 14px;">
+          Veri girişi yönetici tarafından kapatılmıştır. Şu anda yeni kayıt veya düzenleme yapılamaz.
+        </p>
+        <button id="retryStatusBtn" type="button" class="btn btn-outline" style="width: 100%;">Tekrar Kontrol Et</button>
+        <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px;">
+          <a href="/admin" style="color: var(--primary); font-weight: 600; text-decoration: none;">Yönetici Paneli →</a>
+        </div>
+      </div>
+    </div>
+
     <!-- Login Screen -->
     <div id="loginView" class="login-wrap hidden">
       <div class="card login-card">
@@ -537,8 +556,36 @@
       }
       const res = await fetch(url, { ...options, headers });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 403 && data.systemClosed) {
+        showSystemClosed(data.error);
+        const err = new Error(data.error || 'Sistem kapandı.');
+        err.systemClosed = true;
+        throw err;
+      }
       if (!res.ok) throw new Error(data.error || 'Bir hata oluştu.');
       return data;
+    }
+
+    function showSystemClosed(msg) {
+      closeSheet();
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('systemClosedView').classList.remove('hidden');
+      if (msg) document.getElementById('systemClosedMsg').textContent = msg;
+    }
+
+    async function checkSystemOpen() {
+      try {
+        const res = await fetch('/api/teacher/status');
+        const data = await res.json();
+        if (data && data.dataEntryOpen === false) {
+          showSystemClosed();
+          return false;
+        }
+        return true;
+      } catch {
+        return true;
+      }
     }
 
     async function init() {
@@ -551,6 +598,8 @@
         window.history.replaceState({}, '', '/');
       }
 
+      if (!(await checkSystemOpen())) return;
+
       if (err === 'invalid_qr') {
         showLogin('Geçersiz veya pasif QR anahtarı.');
         return;
@@ -558,12 +607,13 @@
 
       try {
         await loadDashboard();
-      } catch {
-        showLogin();
+      } catch (e) {
+        if (!e.systemClosed) showLogin();
       }
     }
 
     function showLogin(errorMsg = '') {
+      document.getElementById('systemClosedView').classList.add('hidden');
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('loginView').classList.remove('hidden');
       const errEl = document.getElementById('loginError');
@@ -582,6 +632,7 @@
       selectedPeriodId = data.currentPeriodId;
       setStoredToken(data.teacher.qr_token);
 
+      document.getElementById('systemClosedView').classList.add('hidden');
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
 
@@ -880,6 +931,22 @@
       localStorage.setItem('pwa_dismissed', '1');
       document.getElementById('installBanner').classList.add('hidden');
     });
+
+    document.getElementById('retryStatusBtn').addEventListener('click', () => {
+      init();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !document.getElementById('appView').classList.contains('hidden')) {
+        checkSystemOpen();
+      }
+    });
+
+    setInterval(() => {
+      if (!document.getElementById('appView').classList.contains('hidden')) {
+        checkSystemOpen();
+      }
+    }, 20000);
 
     init();
   </script>
