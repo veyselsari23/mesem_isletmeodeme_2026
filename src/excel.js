@@ -8,6 +8,8 @@ const {
   setSetting,
   getActivePeriod,
   getPeriodById,
+  maskTc,
+  hashTc,
 } = require('./db');
 
 function toNumber(val) {
@@ -80,21 +82,22 @@ function importRadGridFile(filePath, originalName = 'RadGridExport.xls', { perio
 
       const businessName = colIdx.business >= 0 ? String(r[colIdx.business] || '').trim() : '';
 
+      // KVKK: Do not store student/business phone numbers, school IDs, or unmasked TC in DB
       insertStmt.run(
-        colIdx.tc >= 0 ? String(r[colIdx.tc] || '').trim() : '',
-        colIdx.ogrId >= 0 ? String(r[colIdx.ogrId] || '').trim() : '',
-        colIdx.ogrNo >= 0 ? String(r[colIdx.ogrNo] || '').trim() : '',
+        colIdx.tc >= 0 ? maskTc(String(r[colIdx.tc] || '').trim()) : '',
+        '',
+        '',
         fullName,
         normalizeTr(fullName),
         colIdx.sinif >= 0 ? String(r[colIdx.sinif] || '').trim() : '',
         colIdx.sube >= 0 ? String(r[colIdx.sube] || '').trim() : '',
-        colIdx.tel >= 0 ? String(r[colIdx.tel] || '').trim() : '',
-        colIdx.dal >= 0 ? String(r[colIdx.dal] || '').trim() : '',
+        '',
+        '',
         teacherId,
         teacherName,
         businessName,
         normalizeTr(businessName),
-        colIdx.businessTel >= 0 ? String(r[colIdx.businessTel] || '').trim() : ''
+        ''
       );
       studentCount++;
     }
@@ -277,11 +280,12 @@ function importPaymentFile(
       if (preserveEntered) {
         const prev = db
           .prepare(
-            'SELECT tc_no, entered_amount, dekont_received, teacher_note, updated_at, updated_by_teacher_id FROM payments WHERE period_id = ? AND (entered_amount IS NOT NULL OR dekont_received = 1)'
+            'SELECT tc_no, tc_hash, entered_amount, dekont_received, teacher_note, updated_at, updated_by_teacher_id FROM payments WHERE period_id = ? AND (entered_amount IS NOT NULL OR dekont_received = 1)'
           )
           .all(targetPeriodId);
         for (const p of prev) {
-          if (p.tc_no) preservedByTc.set(String(p.tc_no).trim(), p);
+          const key = p.tc_hash || p.tc_no;
+          if (key) preservedByTc.set(String(key).trim(), p);
         }
       }
       db.prepare('DELETE FROM payments WHERE period_id = ?').run(targetPeriodId);
@@ -309,10 +313,10 @@ function importPaymentFile(
     const insertStmt = db.prepare(`
       INSERT INTO payments (
         period_id, excel_row, sira_no, business_name, normalized_business, employee_count,
-        tc_no, student_name, normalized_name, paid_days, absent_days,
+        tc_no, tc_hash, student_name, normalized_name, paid_days, absent_days,
         past_period_payment, expected_amount, entered_amount, dekont_received,
         teacher_note, teacher_id, match_method, sinif, sube, updated_at, updated_by_teacher_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     let totalRows = 0;
@@ -333,13 +337,15 @@ function importPaymentFile(
 
       const businessName = col.business >= 0 ? String(r[col.business] || '').trim() : '';
       const tcNo = col.tc >= 0 ? String(r[col.tc] || '').trim() : '';
+      const tcMasked = maskTc(tcNo);
+      const tcHash = hashTc(tcNo);
       const normName = normalizeTr(studentName);
       const normBiz = normalizeTr(businessName);
 
       const m = matchStudent(lookups, normName, tcNo, normBiz);
       if (m.teacherId) matchedCount++;
 
-      const prev = preservedByTc.get(tcNo);
+      const prev = preservedByTc.get(tcHash) || preservedByTc.get(tcMasked);
 
       insertStmt.run(
         targetPeriodId,
@@ -348,7 +354,8 @@ function importPaymentFile(
         businessName,
         normBiz,
         col.empCount >= 0 ? Number(r[col.empCount]) || 0 : 0,
-        tcNo,
+        tcMasked,
+        tcHash,
         studentName,
         normName,
         col.paidDays >= 0 ? Number(r[col.paidDays]) || 0 : 0,

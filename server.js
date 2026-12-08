@@ -165,7 +165,7 @@ app.get('/api/teacher/me', (req, res) => {
   const rows = targetPeriod
     ? db
         .prepare(
-          `SELECT id, sira_no, business_name, normalized_business, tc_no, student_name,
+          `SELECT id, sira_no, business_name, normalized_business, student_name,
                   paid_days, absent_days, past_period_payment, expected_amount,
                   entered_amount, dekont_received, teacher_note, sinif, sube, updated_at
            FROM payments
@@ -411,6 +411,10 @@ app.post(
       res.json({ ok: true, ...result });
     } catch (err) {
       res.status(400).json({ error: err.message || 'Dönem oluşturulamadı.' });
+    } finally {
+      if (radFile?.path && fs.existsSync(radFile.path)) {
+        fs.unlink(radFile.path, () => {});
+      }
     }
   }
 );
@@ -525,6 +529,10 @@ app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req,
     res.json({ ok: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Dosya işlenemedi.' });
+  } finally {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlink(req.file.path, () => {});
+    }
   }
 });
 

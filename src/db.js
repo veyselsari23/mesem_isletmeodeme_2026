@@ -70,6 +70,7 @@ db.exec(`
     normalized_business TEXT NOT NULL,
     employee_count INTEGER,
     tc_no TEXT NOT NULL,
+    tc_hash TEXT DEFAULT '',
     student_name TEXT NOT NULL,
     normalized_name TEXT NOT NULL,
     paid_days INTEGER DEFAULT 0,
@@ -92,12 +93,45 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_teachers_token ON teachers(qr_token);
 `);
 
-// Migrate existing databases that lack payments.period_id
+// Migrate existing databases that lack payments.period_id or payments.tc_hash
 const payCols = db.prepare("PRAGMA table_info(payments)").all();
 if (!payCols.some((c) => c.name === 'period_id')) {
   db.exec('ALTER TABLE payments ADD COLUMN period_id INTEGER REFERENCES periods(id);');
 }
+if (!payCols.some((c) => c.name === 'tc_hash')) {
+  db.exec("ALTER TABLE payments ADD COLUMN tc_hash TEXT DEFAULT '';");
+}
 db.exec('CREATE INDEX IF NOT EXISTS idx_payments_period ON payments(period_id);');
+
+function maskTc(tc) {
+  const s = String(tc || '').trim();
+  if (s.length <= 4) return s;
+  if (s.includes('*')) return s;
+  return `${s.slice(0, 2)}***${s.slice(-2)}`;
+}
+
+function hashTc(tc) {
+  const s = String(tc || '').trim();
+  if (!s) return '';
+  return crypto.createHash('sha256').update(s).digest('hex');
+}
+
+// KVKK: scrub any legacy unmasked TCs and phone numbers in existing DB
+const unmaskedRows = db.prepare("SELECT id, tc_no, tc_hash FROM payments WHERE tc_no NOT LIKE '%*%' AND length(tc_no) >= 6").all();
+if (unmaskedRows.length > 0) {
+  const updTc = db.prepare('UPDATE payments SET tc_no = ?, tc_hash = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    for (const r of unmaskedRows) {
+      updTc.run(maskTc(r.tc_no), r.tc_hash || hashTc(r.tc_no), r.id);
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+db.exec("UPDATE students_radgrid SET student_tel = '', business_tel = '', ogr_id = '', ogr_no = '', dal = '' WHERE student_tel != '' OR business_tel != '' OR ogr_id != '' OR ogr_no != '';");
 
 function normalizeTr(str) {
   return String(str || '')
@@ -224,4 +258,6 @@ module.exports = {
   getActivePeriod,
   getPeriodById,
   isDataEntryOpen,
+  maskTc,
+  hashTc,
 };
