@@ -483,7 +483,7 @@
       </div>
 
       <div class="sheet-actions">
-        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline hidden" style="width:100%;">✕ Ödemeyi İptal Et</button>
+        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline" style="width:100%;">✕ Ödemeyi İptal Et</button>
         <div class="sheet-row-btns">
           <button id="sheetSaveBtn" type="button" class="btn btn-primary">Kaydet</button>
           <button id="sheetCancelBtn" type="button" class="btn btn-outline">Kapat</button>
@@ -733,7 +733,12 @@
           let statusHtml = '';
           if (isEntered) {
             const diff = Math.abs(Number(st.entered_amount) - Number(st.expected_amount));
-            statusHtml = `<span class="badge ${diff < 0.01 ? 'badge-success' : 'badge-warning'}">✓ ${fmtMoney(st.entered_amount)}</span>`;
+            statusHtml = `
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="badge ${diff < 0.01 ? 'badge-success' : 'badge-warning'}">✓ ${fmtMoney(st.entered_amount)}</span>
+                <button type="button" class="btn btn-sm btn-danger-outline quick-cancel-btn" style="min-height:32px; padding:4px 8px; font-size:12px;">İptal</button>
+              </div>
+            `;
           } else {
             statusHtml = `<button type="button" class="btn btn-sm btn-success quick-pay-btn" style="min-height:36px; padding:6px 12px;">✓ Ödendi</button>`;
           }
@@ -769,6 +774,27 @@
             });
           }
 
+          const cancelBtn = row.querySelector('.quick-cancel-btn');
+          if (cancelBtn) {
+            cancelBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              try {
+                await apiFetch(`/api/teacher/payment/${st.id}`, {
+                  method: 'POST',
+                  body: JSON.stringify({
+                    entered_amount: null,
+                    dekont_received: false,
+                    teacher_note: '',
+                  }),
+                });
+                await loadDashboard();
+                showToast(`${st.student_name} ödemesi iptal edildi.`);
+              } catch (err) {
+                showToast(err.message);
+              }
+            });
+          }
+
           row.addEventListener('click', () => openSheet(st));
           list.appendChild(row);
         }
@@ -796,7 +822,6 @@
         ? String(st.entered_amount).replace('.', ',')
         : '';
       document.getElementById('sheetNoteInput').value = st.teacher_note || '';
-      document.getElementById('sheetClearBtn').classList.toggle('hidden', !hasEntered);
 
       document.getElementById('sheetBackdrop').classList.remove('hidden');
     }
