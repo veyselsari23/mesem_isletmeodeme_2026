@@ -364,6 +364,12 @@ app.post('/api/admin/periods/:id/activate', requireAdmin, (req, res) => {
 
 app.delete('/api/admin/periods/:id', requireAdmin, (req, res) => {
   const id = Number(req.params.id);
+  const password = String(req.body?.password || '');
+  const stored = getSetting('admin_password_hash');
+  if (!verifyPassword(password, stored)) {
+    return res.status(403).json({ error: 'Silme işlemi için yönetici şifresi hatalı.' });
+  }
+
   const period = db.prepare('SELECT * FROM periods WHERE id = ?').get(id);
   if (!period) return res.status(404).json({ error: 'Dönem bulunamadı.' });
   db.exec('BEGIN');
@@ -375,6 +381,11 @@ app.delete('/api/admin/periods/:id', requireAdmin, (req, res) => {
       if (next) db.prepare('UPDATE periods SET is_active = 1 WHERE id = ?').run(next.id);
     }
     db.exec('COMMIT');
+
+    if (period.payment_file_path && fs.existsSync(period.payment_file_path)) {
+      fs.unlink(period.payment_file_path, () => {});
+    }
+
     res.json({ ok: true });
   } catch (err) {
     db.exec('ROLLBACK');

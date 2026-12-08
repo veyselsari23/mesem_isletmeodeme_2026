@@ -691,6 +691,22 @@
     </div>
   </div>
 
+  <!-- Delete Period Password Modal -->
+  <div id="deletePeriodModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box" style="text-align:left;">
+      <h3 style="margin:0 0 8px; color:var(--danger);">Dönemi Kalıcı Olarak Sil</h3>
+      <p id="deletePeriodDesc" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);"></p>
+      <div id="deletePeriodErr" class="badge badge-danger hidden" style="width:100%; justify-content:center; padding:8px; margin-bottom:12px;"></div>
+      <form id="deletePeriodForm" style="display:flex; flex-direction:column; gap:12px;">
+        <input id="deletePeriodPass" class="input" type="password" placeholder="Onaylamak için yönetici şifresini girin" required />
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button id="deletePeriodCancel" type="button" class="btn btn-outline btn-sm">İptal</button>
+          <button type="submit" class="btn btn-sm" style="background:var(--danger); color:#fff;">Kalıcı Olarak Sil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -830,12 +846,8 @@
             await refreshAll();
           });
         }
-        tr.querySelector('[data-del]').addEventListener('click', async () => {
-          if (!confirm(`"${p.name}" dönemini ve tüm ödeme kayıtlarını silmek istediğinize emin misiniz?`)) return;
-          await api(`/api/admin/periods/${p.id}`, { method: 'DELETE' });
-          selectedPeriodId = null;
-          showToast('Dönem silindi.');
-          await refreshAll();
+        tr.querySelector('[data-del]').addEventListener('click', () => {
+          openDeletePeriodModal(p);
         });
         tbody.appendChild(tr);
       }
@@ -973,6 +985,49 @@
         grid.appendChild(card);
       }
     }
+
+    let pendingDeletePeriod = null;
+
+    function openDeletePeriodModal(p) {
+      pendingDeletePeriod = p;
+      document.getElementById('deletePeriodDesc').textContent =
+        `"${p.name}" dönemini ve bu aya ait ${p.total_students || 0} öğrenci ödeme kaydını kalıcı olarak silmek üzeresiniz. İsterseniz daha sonra aynı ayı yeniden yükleyebilirsiniz.`;
+      document.getElementById('deletePeriodPass').value = '';
+      document.getElementById('deletePeriodErr').classList.add('hidden');
+      document.getElementById('deletePeriodModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('deletePeriodPass').focus(), 50);
+    }
+
+    document.getElementById('deletePeriodCancel').addEventListener('click', () => {
+      document.getElementById('deletePeriodModal').classList.add('hidden');
+      pendingDeletePeriod = null;
+    });
+    document.getElementById('deletePeriodModal').addEventListener('click', (e) => {
+      if (e.target.id === 'deletePeriodModal') {
+        document.getElementById('deletePeriodModal').classList.add('hidden');
+        pendingDeletePeriod = null;
+      }
+    });
+    document.getElementById('deletePeriodForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingDeletePeriod) return;
+      const password = document.getElementById('deletePeriodPass').value;
+      const errEl = document.getElementById('deletePeriodErr');
+      try {
+        await api(`/api/admin/periods/${pendingDeletePeriod.id}`, {
+          method: 'DELETE',
+          body: JSON.stringify({ password }),
+        });
+        document.getElementById('deletePeriodModal').classList.add('hidden');
+        if (selectedPeriodId === pendingDeletePeriod.id) selectedPeriodId = null;
+        pendingDeletePeriod = null;
+        showToast('Dönem silindi. İsterseniz yeniden oluşturabilirsiniz.');
+        await refreshAll();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
 
     function openQrModal(t, imgUrl) {
       document.getElementById('qrModalName').textContent = t.name;
