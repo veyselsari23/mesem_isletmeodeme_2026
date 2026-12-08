@@ -457,9 +457,10 @@
 
   <!-- Payment Entry Sheet -->
   <div id="sheetBackdrop" class="modal-backdrop hidden">
-    <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative;">
       <div class="sheet-handle"></div>
-      <div class="sheet-title" id="sheetStudentName">Öğrenci Adı</div>
+      <button id="sheetCancelBtn" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <div class="sheet-title" id="sheetStudentName" style="padding-right:42px;">Öğrenci Adı</div>
       <div class="sheet-biz" id="sheetBizName">İşletme Adı</div>
       <div class="stu-sub" id="sheetMeta" style="margin-top: 4px;"></div>
 
@@ -483,10 +484,9 @@
       </div>
 
       <div class="sheet-actions">
-        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline" style="width:100%;">✕ Ödemeyi İptal Et</button>
         <div class="sheet-row-btns">
           <button id="sheetSaveBtn" type="button" class="btn btn-primary">Kaydet</button>
-          <button id="sheetCancelBtn" type="button" class="btn btn-outline">Kapat</button>
+          <button id="sheetClearBtn" type="button" class="btn btn-danger-outline">Ödemeyi İptal Et</button>
         </div>
       </div>
     </div>
