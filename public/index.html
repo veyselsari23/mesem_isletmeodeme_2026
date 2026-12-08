@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f4c81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ödeme Takip" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="manifest" href="/manifest.json" />
   <title>İşletme Ödeme Takip</title>
   <link rel="stylesheet" href="/styles.css" />
@@ -386,6 +391,16 @@
       </header>
 
       <main class="content">
+        <div id="installBanner" class="card hidden" style="padding:12px 14px; background:var(--primary-soft); border-color:#bae6fd; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-size:13px; color:var(--primary); font-weight:600;" id="installBannerText">
+            Uygulama gibi kullanmak için telefon ana ekranına ekleyin.
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button id="installAppBtn" type="button" class="btn btn-sm btn-primary hidden">Ekle</button>
+            <button id="dismissInstallBtn" type="button" class="btn btn-sm btn-outline" style="min-height:32px; padding:4px 10px;">✕</button>
+          </div>
+        </div>
+
         <div class="summary-grid">
           <div class="stat-box">
             <div class="stat-label">İşletme / Öğrenci</div>
@@ -810,6 +825,43 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+
+    // PWA Service Worker & Install Prompt
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone && !localStorage.getItem('pwa_dismissed')) {
+        document.getElementById('installBannerText').textContent = 'Uygulama gibi kullanmak için ana ekrana ekleyin.';
+        document.getElementById('installAppBtn').classList.remove('hidden');
+        document.getElementById('installBanner').classList.remove('hidden');
+      }
+    });
+
+    if (isIos && !isStandalone && !localStorage.getItem('pwa_dismissed')) {
+      document.getElementById('installBannerText').textContent = 'Ana ekrana eklemek için Safari’de Paylaş (↑) → "Ana Ekrana Ekle"ye dokunun.';
+      document.getElementById('installBanner').classList.remove('hidden');
+    }
+
+    document.getElementById('installAppBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.add('hidden');
+    });
+
+    document.getElementById('dismissInstallBtn').addEventListener('click', () => {
+      localStorage.setItem('pwa_dismissed', '1');
+      document.getElementById('installBanner').classList.add('hidden');
+    });
 
     init();
   </script>
