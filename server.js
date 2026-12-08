@@ -264,7 +264,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
     }
   }
 
-  const dekontReceived = req.body?.dekont_received ? 1 : 0;
+  const dekontReceived = enteredAmount !== null && enteredAmount > 0 ? 1 : 0;
   const teacherNote = String(req.body?.teacher_note || '').trim().slice(0, 300);
   const now = new Date().toISOString();
 
@@ -694,8 +694,10 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
       const maxAllowed = Math.round(Number(payment.expected_amount || 0) * 100) / 100;
       if (val > maxAllowed) val = maxAllowed;
     }
-    db.prepare('UPDATE payments SET entered_amount = ?, updated_at = ? WHERE id = ?').run(
+    const dekontVal = val !== null && val > 0 ? 1 : 0;
+    db.prepare('UPDATE payments SET entered_amount = ?, dekont_received = ?, updated_at = ? WHERE id = ?').run(
       val,
+      dekontVal,
       new Date().toISOString(),
       id
     );
