@@ -317,6 +317,7 @@
       <div class="admin-brand">
         <span>İşletme Ödeme Takip • Yönetim</span>
         <span id="headerPeriodBadge" class="badge badge-info" style="background: rgba(255,255,255,0.15); color:#fff;"></span>
+        <button id="headerLanBadge" type="button" class="badge badge-info hidden" title="Kopyalamak için tıklayın" style="background: rgba(34,197,94,0.22); color:#bbf7d0; border:1px solid rgba(34,197,94,0.35); cursor:pointer;"></button>
       </div>
       <div style="display:flex; gap:10px; align-items:center;">
         <a href="/" class="btn btn-sm btn-outline" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.25);">Mobil Görünüm</a>
@@ -703,6 +704,19 @@
         : 'Henüz dosya yüklenmedi.';
 
       document.getElementById('publicBaseUrlInput').value = d.publicBaseUrl || '';
+      const lanBadge = document.getElementById('headerLanBadge');
+      const lanList = d.lanIps || [];
+      if (lanList.length > 0) {
+        const primaryLan = d.publicBaseUrl || lanList[0];
+        lanBadge.textContent = `📱 ${primaryLan}`;
+        lanBadge.classList.remove('hidden');
+        lanBadge.onclick = () => {
+          navigator.clipboard?.writeText(primaryLan);
+          showToast(`Ağ adresi kopyalandı: ${primaryLan}`);
+        };
+      } else {
+        lanBadge.classList.add('hidden');
+      }
       const chips = document.getElementById('lanIpChips');
       chips.innerHTML = '';
       for (const ipUrl of d.lanIps || []) {

@@ -52,6 +52,10 @@ function getBaseUrl(req) {
   if (configured) return configured.replace(/\/+$/, '');
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
   const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
+    const ips = getLanIps();
+    if (ips.length > 0) return `http://${ips[0]}:${PORT}`;
+  }
   return `${proto}://${host}`;
 }
 
