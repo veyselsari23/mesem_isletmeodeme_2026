@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yönetim Paneli — İşletme Ödeme Takip</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .admin-brand {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 10px 16px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .panel {
+      padding: 20px;
+    }
+    .panel h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .panel p.desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .toolbar .input, .toolbar .select {
+      width: auto;
+      min-width: 200px;
+      flex: 1;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .qr-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qr-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .qr-img-box {
+      display: flex;
+      justify-content: center;
+      background: #fff;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .qr-img-box img {
+      width: 150px;
+      height: 150px;
+    }
+
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 380px;
+      padding: 28px 24px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-box {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .qr-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .qr-card { break-inside: avoid; box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Admin Login -->
+  <div id="loginScreen" class="login-screen hidden">
+    <div class="card login-box">
+      <h2 style="margin: 0 0 6px;">Yönetim Paneli</h2>
+      <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">Devam etmek için yönetici şifresini girin.</p>
+      <div id="adminLoginErr" class="badge badge-danger hidden" style="width:100%; justify-content:center; padding:8px; margin-bottom:12px;"></div>
+      <form id="adminLoginForm" style="display:flex; flex-direction:column; gap:12px;">
+        <input id="adminPasswordInput" class="input" type="password" placeholder="Yönetici Şifresi" required autofocus />
+        <button type="submit" class="btn btn-primary" style="width:100%;">Giriş Yap</button>
+      </form>
+      <div style="margin-top: 16px; text-align:center; font-size:13px;">
+        <a href="/" style="color: var(--muted); text-decoration:none;">← Öğretmen Mobil Görünümüne Dön</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin App -->
+  <div id="adminApp" class="hidden">
+    <header class="admin-header no-print">
+      <div class="admin-brand">
+        <span>İşletme Ödeme Takip • Yönetim</span>
+        <span id="headerPeriodBadge" class="badge badge-info" style="background: rgba(255,255,255,0.15); color:#fff;"></span>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <a href="/" class="btn btn-sm btn-outline" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.25);">Mobil Görünüm</a>
+        <button id="adminLogoutBtn" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:transparent;" type="button">Çıkış</button>
+      </div>
+    </header>
+
+    <div class="admin-container">
+      <div class="tabs no-print">
+        <button class="tab-btn active" data-tab="overview" type="button">Dosya Yükle &amp; İndir</button>
+        <button class="tab-btn" data-tab="payments" type="button">Öğrenci Ödeme Listesi</button>
+        <button class="tab-btn" data-tab="teachers" type="button">Öğretmenler &amp; QR Anahtarları</button>
+        <button class="tab-btn" data-tab="settings" type="button">Ayarlar</button>
+      </div>
+
+      <!-- TAB: Overview & Files -->
+      <section id="tab-overview">
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-label">Toplam Öğrenci</div>
+            <div class="kpi-val" id="kpiTotalStu">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Öğretmeni Eşleşen</div>
+            <div class="kpi-val" id="kpiMatched">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Tutarı Girilen</div>
+            <div class="kpi-val" id="kpiEntered" style="color: var(--primary);">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Beklenen Toplam</div>
+            <div class="kpi-val" id="kpiExpectedMoney">0,00 ₺</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">İşlenen Toplam</div>
+            <div class="kpi-val" id="kpiEnteredMoney" style="color: var(--success);">0,00 ₺</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Aktif Öğretmen</div>
+            <div class="kpi-val" id="kpiTeachers">0</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card panel">
+            <h3>1. Öğrenci / Öğretmen Dağılım Listesi</h3>
+            <p class="desc">
+              <code>RadGridExport.xls</code> dosyasını yükleyin. Öğretmenler ve işletme eşleşmeleri buradan okunur. Mevcut öğretmenlerin sabit QR anahtarları korunur.
+            </p>
+            <div id="radgridInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
+            <form id="radgridForm" style="display:flex; flex-direction:column; gap:10px;">
+              <input id="radgridFile" type="file" accept=".xls,.xlsx" class="input" required />
+              <button type="submit" class="btn btn-primary">Dağılım Listesini Yükle</button>
+            </form>
+          </div>
+
+          <div class="card panel">
+            <h3>2. Öğrenci Ödeme Listesi</h3>
+            <p class="desc">
+              Ödenecek tutarların bulunduğu aylık <code>Ogrenci_odeme_listesi.xls</code> dosyasını yükleyin.
+            </p>
+            <div id="paymentFileInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
+            <form id="paymentForm" style="display:flex; flex-direction:column; gap:10px;">
+              <input id="paymentFile" type="file" accept=".xls,.xlsx" class="input" required />
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                <input id="preserveEnteredCheck" type="checkbox" />
+                <span>Mevcut girilen tutarları T.C. Kimlik No ile koru</span>
+              </label>
+              <button type="submit" class="btn btn-primary">Ödeme Listesini Yükle</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h3>3. Öğretmenlerin Girdiği Tutarlarla Ödeme Listesini İndir</h3>
+          <p class="desc">
+            Yüklediğiniz orijinal öğrenci ödeme listesi korunarak, öğretmenlerin girdiği tutarlar <strong>"Ödeme Yapılan Toplam Tutar"</strong> sütununa işlenmiş halde <code>.xls</code> olarak indirilir.
+          </p>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a href="/api/admin/export?mode=entered_or_zero" class="btn btn-success">
+              ↓ İşlenen Tutarlarla İndir (Girilmeyenler 0)
+            </a>
+            <a href="/api/admin/export?mode=entered_or_expected" class="btn btn-outline">
+              ↓ Girilmeyenleri Liste Tutarıyla Koru &amp; İndir
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Payments Table -->
+      <section id="tab-payments" class="hidden">
+        <div class="toolbar">
+          <input id="paySearch" class="input" type="search" placeholder="Öğrenci, işletme, TC veya öğretmen ara..." />
+          <select id="payTeacherFilter" class="select">
+            <option value="">Tüm Öğretmenler</option>
+            <option value="unmatched">Öğretmeni Atanmamış</option>
+          </select>
+          <select id="payStatusFilter" class="select">
+            <option value="all">Tüm Durumlar</option>
+            <option value="pending">Bekleyenler</option>
+            <option value="entered">İşlenenler</option>
+            <option value="unmatched">Atanmamış</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sıra</th>
+                <th>Öğrenci</th>
+                <th>İşletme</th>
+                <th>Öğretmen</th>
+                <th>Ödenecek</th>
+                <th>İşlenen Tutar</th>
+                <th>Dekont</th>
+                <th>Not</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: Teachers & QR -->
+      <section id="tab-teachers" class="hidden">
+        <div class="toolbar no-print">
+          <form id="addTeacherForm" style="display:flex; gap:10px; flex:1; min-width:260px;">
+            <input id="newTeacherName" class="input" type="text" placeholder="Yeni öğretmen adı soyadı..." required />
+            <button type="submit" class="btn btn-primary">+ Öğretmen Ekle &amp; QR Üret</button>
+          </form>
+          <input id="teacherSearch" class="input" type="search" placeholder="Öğretmen ara..." style="max-width:240px;" />
+          <button id="printAllQrBtn" type="button" class="btn btn-outline">🖨 Tüm QR Kodlarını Yazdır</button>
+        </div>
+
+        <div id="teachersGrid" class="qr-grid"></div>
+      </section>
+
+      <!-- TAB: Settings -->
+      <section id="tab-settings" class="hidden">
+        <div class="two-col">
+          <div class="card panel">
+            <h3>QR Kodları İçin Sunucu Adresi (URL)</h3>
+            <p class="desc">
+              Telefonların QR kodu okuttuğunda bağlanacağı adresi belirleyin. Yerel ağda kullanıyorsanız aşağıdaki ağ IP adreslerinden birini seçebilirsiniz.
+            </p>
+            <div id="lanIpChips" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
+            <form id="baseUrlForm" style="display:flex; flex-direction:column; gap:10px;">
+              <input id="publicBaseUrlInput" class="input" type="url" placeholder="Örn: http://192.168.1.45:3000 veya https://odeme.okul.edu.tr" />
+              <button type="submit" class="btn btn-primary">Adresi Kaydet</button>
+            </form>
+          </div>
+
+          <div class="card panel">
+            <h3>Yönetici Şifresini Değiştir</h3>
+            <p class="desc">Varsayılan şifre <code>admin123</code> olarak gelir. Güvenlik için değiştirmeniz önerilir.</p>
+            <form id="changePassForm" style="display:flex; flex-direction:column; gap:10px;">
+              <input id="curPass" class="input" type="password" placeholder="Mevcut Şifre" required />
+              <input id="newPass" class="input" type="password" placeholder="Yeni Şifre (en az 4 karakter)" required />
+              <button type="submit" class="btn btn-primary">Şifreyi Güncelle</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box">
+      <h3 id="qrModalName" style="margin:0 0 6px;">Öğretmen</h3>
+      <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">Sabit Öğretmen Giriş QR Anahtarı</p>
+      <img id="qrModalImg" src="" alt="QR" style="width:240px; height:240px; border:1px solid var(--border); border-radius:12px; padding:8px; background:#fff;" />
+      <div id="qrModalUrl" style="font-size:12px; color:var(--muted); word-break:break-all; margin:12px 0;"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <a id="qrModalDownload" href="#" download="qr.png" class="btn btn-primary btn-sm">PNG İndir</a>
+        <button id="qrModalCopy" type="button" class="btn btn-outline btn-sm">Linki Kopyala</button>
+        <button id="qrModalClose" type="button" class="btn btn-outline btn-sm">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let allTeachers = [];
+    let dashboardData = null;
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body && typeof options.body === 'string') {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'İşlem başarısız.');
+      return data;
+    }
+
+    async function checkAuth() {
+      const res = await api('/api/admin/me');
+      if (res.authenticated) {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('adminApp').classList.remove('hidden');
+        await refreshAll();
+      } else {
+        document.getElementById('adminApp').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadDashboard(), loadTeachers()]);
+      await loadPayments();
+    }
+
+    async function loadDashboard() {
+      const d = await api('/api/admin/dashboard');
+      dashboardData = d;
+      const s = d.stats;
+      document.getElementById('headerPeriodBadge').textContent = d.periodTitle || 'Dönem Yok';
+      document.getElementById('kpiTotalStu').textContent = s.total_students || 0;
+      document.getElementById('kpiMatched').textContent = `${s.matched_students || 0} (${s.unmatched_students || 0} eşleşmedi)`;
+      document.getElementById('kpiEntered').textContent = `${s.entered_count || 0} / ${s.total_students || 0}`;
+      document.getElementById('kpiExpectedMoney').textContent = fmtMoney(s.total_expected);
+      document.getElementById('kpiEnteredMoney').textContent = fmtMoney(s.total_entered);
+      document.getElementById('kpiTeachers').textContent = d.teacherCount || 0;
+
+      document.getElementById('radgridInfo').textContent = d.radgridFileName
+        ? `Son yüklenen: ${d.radgridFileName} (${d.radgridCount} öğrenci)`
+        : 'Henüz dosya yüklenmedi.';
+
+      document.getElementById('paymentFileInfo').textContent = d.paymentFileName
+        ? `Son yüklenen: ${d.paymentFileName} (${s.total_students || 0} kayıt)`
+        : 'Henüz dosya yüklenmedi.';
+
+      document.getElementById('publicBaseUrlInput').value = d.publicBaseUrl || '';
+      const chips = document.getElementById('lanIpChips');
+      chips.innerHTML = '';
+      for (const ipUrl of d.lanIps || []) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-outline';
+        btn.textContent = ipUrl;
+        btn.addEventListener('click', () => {
+          document.getElementById('publicBaseUrlInput').value = ipUrl;
+        });
+        chips.appendChild(btn);
+      }
+    }
+
+    async function loadTeachers() {
+      const data = await api('/api/admin/teachers');
+      allTeachers = data.teachers;
+
+      const sel = document.getElementById('payTeacherFilter');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">Tüm Öğretmenler</option><option value="unmatched">Öğretmeni Atanmamış</option>';
+      for (const t of allTeachers) {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `${t.name} (${t.student_count})`;
+        sel.appendChild(opt);
+      }
+      sel.value = prev;
+
+      renderTeachers();
+    }
+
+    function renderTeachers() {
+      const grid = document.getElementById('teachersGrid');
+      const q = document.getElementById('teacherSearch').value.trim().toLocaleLowerCase('tr-TR');
+      grid.innerHTML = '';
+
+      const list = allTeachers.filter((t) => !q || t.name.toLocaleLowerCase('tr-TR').includes(q));
+      if (!list.length) {
+        grid.innerHTML = '<div class="card panel">Öğretmen bulunamadı.</div>';
+        return;
+      }
+
+      for (const t of list) {
+        const card = document.createElement('div');
+        card.className = 'card qr-card';
+        const qrImgUrl = `/api/admin/teachers/${t.id}/qr.png?v=${encodeURIComponent(t.qr_token)}`;
+        card.innerHTML = `
+          <div class="qr-card-top">
+            <div>
+              <div style="font-weight:700; font-size:15px;">${escapeHtml(t.name)}</div>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">
+                ${t.student_count} öğrenci • ${t.entered_count || 0} işlendi
+              </div>
+              <div style="font-size:12px; color:var(--muted);">
+                İşlenen: <strong style="color:var(--success)">${fmtMoney(t.total_entered)}</strong> / ${fmtMoney(t.total_expected)}
+              </div>
+            </div>
+            <span class="badge ${t.active ? 'badge-success' : 'badge-danger'}">${t.active ? 'Aktif' : 'Pasif'}</span>
+          </div>
+          <div class="qr-img-box">
+            <img src="${qrImgUrl}" alt="${escapeHtml(t.name)} QR" loading="lazy" />
+          </div>
+          <div style="font-size:11px; color:var(--muted); word-break:break-all; text-align:center;">
+            ${escapeHtml(t.qr_url)}
+          </div>
+          <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" style="flex:1;" data-action="view">Büyüt / İndir</button>
+            <button type="button" class="btn btn-sm btn-outline" data-action="copy">Kopyala</button>
+            <button type="button" class="btn btn-sm btn-outline" data-action="toggle">${t.active ? 'Pasifleştir' : 'Aktifleştir'}</button>
+          </div>
+        `;
+
+        card.querySelector('[data-action="view"]').addEventListener('click', () => openQrModal(t, qrImgUrl));
+        card.querySelector('[data-action="copy"]').addEventListener('click', () => {
+          navigator.clipboard?.writeText(t.qr_url);
+          showToast('QR giriş bağlantısı kopyalandı.');
+        });
+        card.querySelector('[data-action="toggle"]').addEventListener('click', async () => {
+          await api(`/api/admin/teachers/${t.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ active: !t.active }),
+          });
+          await loadTeachers();
+          showToast('Öğretmen durumu güncellendi.');
+        });
+
+        grid.appendChild(card);
+      }
+    }
+
+    function openQrModal(t, imgUrl) {
+      document.getElementById('qrModalName').textContent = t.name;
+      document.getElementById('qrModalImg').src = imgUrl;
+      document.getElementById('qrModalUrl').textContent = t.qr_url;
+      const dl = document.getElementById('qrModalDownload');
+      dl.href = imgUrl;
+      dl.download = `${t.name.replace(/\s+/g, '_')}_QR.png`;
+      document.getElementById('qrModalCopy').onclick = () => {
+        navigator.clipboard?.writeText(t.qr_url);
+        showToast('Bağlantı kopyalandı.');
+      };
+      document.getElementById('qrModal').classList.remove('hidden');
+    }
+
+    async function loadPayments() {
+      const search = document.getElementById('paySearch').value.trim();
+      const teacherId = document.getElementById('payTeacherFilter').value;
+      const status = document.getElementById('payStatusFilter').value;
+      const params = new URLSearchParams({ search, teacherId, status });
+      const data = await api(`/api/admin/payments?${params.toString()}`);
+
+      const tbody = document.getElementById('paymentsTbody');
+      tbody.innerHTML = '';
+
+      if (!data.payments.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:var(--muted);">Kayıt bulunamadı.</td></tr>';
+        return;
+      }
+
+      const teacherOptionsHtml = ['<option value="">-- Atanmamış --</option>']
+        .concat(allTeachers.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
+        .join('');
+
+      for (const p of data.payments) {
+        const tr = document.createElement('tr');
+        const hasEntered = p.entered_amount !== null && p.entered_amount !== undefined;
+        tr.innerHTML = `
+          <td>${p.sira_no || ''}</td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml(p.student_name)}</div>
+            <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.tc_no)}</div>
+          </td>
+          <td>${escapeHtml(p.business_name)}</td>
+          <td>
+            <select class="select teacher-assign-sel" style="min-height:34px; padding:4px 8px; font-size:12.5px; min-width:160px;">
+              ${teacherOptionsHtml}
+            </select>
+          </td>
+          <td style="font-weight:600; white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
+          <td style="white-space:nowrap;">
+            ${hasEntered
+              ? `<span style="font-weight:700; color:var(--success);">${fmtMoney(p.entered_amount)}</span>`
+              : '<span class="badge badge-neutral">Bekliyor</span>'}
+          </td>
+          <td>${p.dekont_received ? '<span class="badge badge-success">Geldi ✓</span>' : '-'}</td>
+          <td style="font-size:12px; color:var(--muted); max-width:180px;">${escapeHtml(p.teacher_note || '')}</td>
+        `;
+
+        const sel = tr.querySelector('.teacher-assign-sel');
+        sel.value = p.teacher_id ? String(p.teacher_id) : '';
+        sel.addEventListener('change', async () => {
+          await api(`/api/admin/payments/${p.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ teacher_id: sel.value ? Number(sel.value) : null }),
+          });
+          showToast('Öğretmen ataması güncellendi.');
+          await loadDashboard();
+        });
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['overview', 'payments', 'teachers', 'settings'].forEach((id) => {
+          document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
+        });
+      });
+    });
+
+    // Login / Logout
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('adminPasswordInput').value;
+      const errEl = document.getElementById('adminLoginErr');
+      try {
+        await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ password }),
+        });
+        errEl.classList.add('hidden');
+        document.getElementById('adminPasswordInput').value = '';
+        await checkAuth();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', async () => {
+      await api('/api/admin/logout', { method: 'POST' });
+      await checkAuth();
+    });
+
+    // Uploads
+    document.getElementById('radgridForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('radgridFile').files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch('/api/admin/upload-radgrid', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Yükleme hatası');
+        showToast(`${data.studentCount} öğrenci ve ${data.teacherCount} öğretmen yüklendi.`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('paymentFile').files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('preserveEntered', document.getElementById('preserveEnteredCheck').checked ? 'true' : 'false');
+      try {
+        const res = await fetch('/api/admin/upload-payment', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Yükleme hatası');
+        showToast(`${data.totalRows} kayıt yüklendi (${data.matchedCount} eşleşti).`);
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // Filters
+    document.getElementById('paySearch').addEventListener('input', loadPayments);
+    document.getElementById('payTeacherFilter').addEventListener('change', loadPayments);
+    document.getElementById('payStatusFilter').addEventListener('change', loadPayments);
+    document.getElementById('teacherSearch').addEventListener('input', renderTeachers);
+
+    // Add teacher
+    document.getElementById('addTeacherForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newTeacherName').value.trim();
+      if (!name) return;
+      try {
+        await api('/api/admin/teachers', {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        });
+        document.getElementById('newTeacherName').value = '';
+        await loadTeachers();
+        await loadDashboard();
+        showToast('Yeni öğretmen ve sabit QR anahtarı oluşturuldu.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('printAllQrBtn').addEventListener('click', () => window.print());
+    document.getElementById('qrModalClose').addEventListener('click', () => {
+      document.getElementById('qrModal').classList.add('hidden');
+    });
+    document.getElementById('qrModal').addEventListener('click', (e) => {
+      if (e.target.id === 'qrModal') document.getElementById('qrModal').classList.add('hidden');
+    });
+
+    // Settings
+    document.getElementById('baseUrlForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const publicBaseUrl = document.getElementById('publicBaseUrlInput').value.trim();
+      await api('/api/admin/settings', {
+        method: 'POST',
+        body: JSON.stringify({ publicBaseUrl }),
+      });
+      await loadTeachers();
+      showToast('QR sunucu adresi kaydedildi.');
+    });
+
+    document.getElementById('changePassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPassword = document.getElementById('curPass').value;
+      const newPassword = document.getElementById('newPass').value;
+      try {
+        await api('/api/admin/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        document.getElementById('curPass').value = '';
+        document.getElementById('newPass').value = '';
+        showToast('Yönetici şifresi güncellendi.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    checkAuth();
+  </script>
+</body>
+</html>

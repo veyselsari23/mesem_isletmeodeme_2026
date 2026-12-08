@@ -1,0 +1,534 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const multer = require('multer');
+const QRCode = require('qrcode');
+
+const {
+  db,
+  UPLOADS_DIR,
+  generateQrToken,
+  hashPassword,
+  verifyPassword,
+  getSetting,
+  setSetting,
+  getOrCreateTeacher,
+} = require('./src/db');
+const {
+  importRadGridFile,
+  importPaymentFile,
+  exportUpdatedPaymentExcel,
+} = require('./src/excel');
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
+app.use(express.json());
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// In-memory admin sessions (7 days)
+const adminSessions = new Map();
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function getLanIps() {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        ips.push(net.address);
+      }
+    }
+  }
+  return ips;
+}
+
+function getBaseUrl(req) {
+  const configured = getSetting('public_base_url', '').trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function requireAdmin(req, res, next) {
+  const sid = req.cookies.admin_session;
+  if (!sid || !adminSessions.has(sid)) {
+    return res.status(401).json({ error: 'Yönetici oturumu gerekli.' });
+  }
+  const sess = adminSessions.get(sid);
+  if (Date.now() > sess.expiresAt) {
+    adminSessions.delete(sid);
+    return res.status(401).json({ error: 'Oturum süresi doldu.' });
+  }
+  next();
+}
+
+function getTeacherFromRequest(req) {
+  const token = String(req.headers['x-teacher-token'] || req.cookies.teacher_token || '').trim();
+  if (!token) return null;
+  return db.prepare('SELECT * FROM teachers WHERE qr_token = ? AND active = 1').get(token) || null;
+}
+
+// Multer storage for uploaded Excel files
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '.xls') || '.xls';
+    const safe = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
+    cb(null, safe);
+  },
+});
+const upload = multer({ storage, limits: { fileSize: 25 * 1024 * 1024 } });
+
+// ==================== TEACHER QR ENTRY & API ====================
+
+app.get('/t/:token', (req, res) => {
+  const token = String(req.params.token || '').trim();
+  const teacher = db.prepare('SELECT * FROM teachers WHERE qr_token = ? AND active = 1').get(token);
+  if (!teacher) {
+    return res.redirect('/?error=invalid_qr');
+  }
+  res.cookie('teacher_token', teacher.qr_token, {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.redirect(`/?k=${encodeURIComponent(teacher.qr_token)}`);
+});
+
+app.post('/api/teacher/auth', (req, res) => {
+  const token = String(req.body?.token || '').trim();
+  // Allow pasting full URL like https://.../t/TOKEN
+  const extracted = token.includes('/t/') ? token.split('/t/').pop().split(/[?#]/)[0] : token;
+  const teacher = db.prepare('SELECT * FROM teachers WHERE qr_token = ? AND active = 1').get(extracted);
+  if (!teacher) {
+    return res.status(401).json({ error: 'Geçersiz veya pasif QR anahtarı.' });
+  }
+  res.cookie('teacher_token', teacher.qr_token, {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.json({
+    teacher: { id: teacher.id, name: teacher.name, qr_token: teacher.qr_token },
+  });
+});
+
+app.post('/api/teacher/logout', (_req, res) => {
+  res.clearCookie('teacher_token', { path: '/' });
+  res.json({ ok: true });
+});
+
+app.get('/api/teacher/me', (req, res) => {
+  const teacher = getTeacherFromRequest(req);
+  if (!teacher) {
+    return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  }
+
+  const rows = db
+    .prepare(
+      `SELECT id, sira_no, business_name, normalized_business, tc_no, student_name,
+              paid_days, absent_days, past_period_payment, expected_amount,
+              entered_amount, dekont_received, teacher_note, sinif, sube, updated_at
+       FROM payments
+       WHERE teacher_id = ?
+       ORDER BY business_name COLLATE NOCASE ASC, student_name COLLATE NOCASE ASC`
+    )
+    .all(teacher.id);
+
+  // Group by normalized_business
+  const bizMap = new Map();
+  let totalExpected = 0;
+  let totalEntered = 0;
+  let completedCount = 0;
+
+  for (const r of rows) {
+    totalExpected += Number(r.expected_amount || 0);
+    if (r.entered_amount !== null && r.entered_amount !== undefined) {
+      totalEntered += Number(r.entered_amount);
+      completedCount++;
+    }
+
+    if (!bizMap.has(r.normalized_business)) {
+      bizMap.set(r.normalized_business, {
+        business_name: r.business_name,
+        normalized_business: r.normalized_business,
+        students: [],
+        total_expected: 0,
+        total_entered: 0,
+        completed_count: 0,
+      });
+    }
+    const b = bizMap.get(r.normalized_business);
+    b.students.push(r);
+    b.total_expected += Number(r.expected_amount || 0);
+    if (r.entered_amount !== null && r.entered_amount !== undefined) {
+      b.total_entered += Number(r.entered_amount);
+      b.completed_count++;
+    }
+  }
+
+  res.json({
+    teacher: {
+      id: teacher.id,
+      name: teacher.name,
+      qr_token: teacher.qr_token,
+    },
+    periodTitle: getSetting('period_title', 'Ödeme Listesi'),
+    summary: {
+      businessCount: bizMap.size,
+      studentCount: rows.length,
+      completedCount,
+      pendingCount: rows.length - completedCount,
+      totalExpected: Math.round(totalExpected * 100) / 100,
+      totalEntered: Math.round(totalEntered * 100) / 100,
+    },
+    businesses: [...bizMap.values()],
+  });
+});
+
+app.post('/api/teacher/payment/:id', (req, res) => {
+  const teacher = getTeacherFromRequest(req);
+  if (!teacher) {
+    return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  }
+
+  const paymentId = Number(req.params.id);
+  const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
+  if (!payment) {
+    return res.status(404).json({ error: 'Kayıt bulunamadı.' });
+  }
+  if (payment.teacher_id !== teacher.id) {
+    return res.status(403).json({ error: 'Bu öğrenci kaydı size atanmamış.' });
+  }
+
+  let enteredAmount = req.body?.entered_amount;
+  if (enteredAmount === '' || enteredAmount === null || enteredAmount === undefined) {
+    enteredAmount = null;
+  } else {
+    enteredAmount = Number(enteredAmount);
+    if (!Number.isFinite(enteredAmount) || enteredAmount < 0) {
+      return res.status(400).json({ error: 'Geçerli bir tutar giriniz.' });
+    }
+    enteredAmount = Math.round(enteredAmount * 100) / 100;
+  }
+
+  const dekontReceived = req.body?.dekont_received ? 1 : 0;
+  const teacherNote = String(req.body?.teacher_note || '').trim().slice(0, 300);
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `UPDATE payments
+     SET entered_amount = ?, dekont_received = ?, teacher_note = ?,
+         updated_at = ?, updated_by_teacher_id = ?
+     WHERE id = ?`
+  ).run(enteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
+
+  const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
+  res.json({ ok: true, payment: updated });
+});
+
+// ==================== ADMIN ROUTES ====================
+
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/api/admin/me', (req, res) => {
+  const sid = req.cookies.admin_session;
+  const sess = sid && adminSessions.get(sid);
+  const authenticated = Boolean(sess && Date.now() <= sess.expiresAt);
+  res.json({ authenticated });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const password = String(req.body?.password || '');
+  const stored = getSetting('admin_password_hash');
+  if (!verifyPassword(password, stored)) {
+    return res.status(401).json({ error: 'Hatalı yönetici şifresi.' });
+  }
+  const sid = crypto.randomBytes(24).toString('hex');
+  adminSessions.set(sid, { expiresAt: Date.now() + SESSION_TTL_MS });
+  res.cookie('admin_session', sid, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: SESSION_TTL_MS,
+    path: '/',
+  });
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  const sid = req.cookies.admin_session;
+  if (sid) adminSessions.delete(sid);
+  res.clearCookie('admin_session', { path: '/' });
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  const stored = getSetting('admin_password_hash');
+  if (!verifyPassword(String(currentPassword || ''), stored)) {
+    return res.status(400).json({ error: 'Mevcut şifre yanlış.' });
+  }
+  if (!newPassword || String(newPassword).length < 4) {
+    return res.status(400).json({ error: 'Yeni şifre en az 4 karakter olmalıdır.' });
+  }
+  setSetting('admin_password_hash', hashPassword(newPassword));
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
+  const stats = db
+    .prepare(
+      `SELECT
+        COUNT(*) AS total_students,
+        SUM(CASE WHEN teacher_id IS NOT NULL THEN 1 ELSE 0 END) AS matched_students,
+        SUM(CASE WHEN teacher_id IS NULL THEN 1 ELSE 0 END) AS unmatched_students,
+        SUM(CASE WHEN entered_amount IS NOT NULL THEN 1 ELSE 0 END) AS entered_count,
+        SUM(CASE WHEN dekont_received = 1 THEN 1 ELSE 0 END) AS dekont_count,
+        COALESCE(SUM(expected_amount), 0) AS total_expected,
+        COALESCE(SUM(entered_amount), 0) AS total_entered
+       FROM payments`
+    )
+    .get();
+
+  const teacherCount = db.prepare('SELECT COUNT(*) AS cnt FROM teachers WHERE active = 1').get().cnt;
+  const radgridCount = db.prepare('SELECT COUNT(*) AS cnt FROM students_radgrid').get().cnt;
+
+  res.json({
+    stats,
+    teacherCount,
+    radgridCount,
+    periodTitle: getSetting('period_title', ''),
+    paymentFileName: getSetting('payment_file_name', ''),
+    paymentImportedAt: getSetting('payment_imported_at', ''),
+    radgridFileName: getSetting('radgrid_file_name', ''),
+    radgridImportedAt: getSetting('radgrid_imported_at', ''),
+    publicBaseUrl: getSetting('public_base_url', ''),
+    detectedBaseUrl: getBaseUrl(req),
+    lanIps: getLanIps().map((ip) => `http://${ip}:${PORT}`),
+  });
+});
+
+app.post('/api/admin/settings', requireAdmin, (req, res) => {
+  const publicBaseUrl = String(req.body?.publicBaseUrl || '').trim();
+  setSetting('public_base_url', publicBaseUrl);
+  res.json({ ok: true, publicBaseUrl });
+});
+
+app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Dosya seçilmedi.' });
+  }
+  try {
+    const result = importRadGridFile(req.file.path, req.file.originalname);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Dosya işlenemedi.' });
+  }
+});
+
+app.post('/api/admin/upload-payment', requireAdmin, upload.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Dosya seçilmedi.' });
+  }
+  try {
+    const preserveEntered = req.body?.preserveEntered === 'true' || req.body?.preserveEntered === '1';
+    const result = importPaymentFile(req.file.path, req.file.originalname, { preserveEntered });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Ödeme dosyası işlenemedi.' });
+  }
+});
+
+app.get('/api/admin/teachers', requireAdmin, (req, res) => {
+  const baseUrl = getBaseUrl(req);
+  const teachers = db
+    .prepare(
+      `SELECT t.*,
+        COUNT(p.id) AS student_count,
+        SUM(CASE WHEN p.entered_amount IS NOT NULL THEN 1 ELSE 0 END) AS entered_count,
+        COALESCE(SUM(p.expected_amount), 0) AS total_expected,
+        COALESCE(SUM(p.entered_amount), 0) AS total_entered
+       FROM teachers t
+       LEFT JOIN payments p ON p.teacher_id = t.id
+       GROUP BY t.id
+       ORDER BY t.name COLLATE NOCASE ASC`
+    )
+    .all()
+    .map((t) => ({
+      ...t,
+      qr_url: `${baseUrl}/t/${t.qr_token}`,
+    }));
+  res.json({ teachers, baseUrl });
+});
+
+app.post('/api/admin/teachers', requireAdmin, (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  if (!name) {
+    return res.status(400).json({ error: 'Öğretmen adı gerekli.' });
+  }
+  const teacher = getOrCreateTeacher(name);
+  const baseUrl = getBaseUrl(req);
+  res.json({
+    ok: true,
+    teacher: { ...teacher, qr_url: `${baseUrl}/t/${teacher.qr_token}` },
+  });
+});
+
+app.patch('/api/admin/teachers/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  if (!teacher) return res.status(404).json({ error: 'Öğretmen bulunamadı.' });
+
+  if (typeof req.body?.active === 'boolean') {
+    db.prepare('UPDATE teachers SET active = ? WHERE id = ?').run(req.body.active ? 1 : 0, id);
+  }
+  if (req.body?.name && String(req.body.name).trim()) {
+    db.prepare('UPDATE teachers SET name = ? WHERE id = ?').run(String(req.body.name).trim(), id);
+  }
+  const updated = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  res.json({ ok: true, teacher: updated });
+});
+
+app.post('/api/admin/teachers/:id/regenerate-qr', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  if (!teacher) return res.status(404).json({ error: 'Öğretmen bulunamadı.' });
+
+  const newToken = generateQrToken();
+  db.prepare('UPDATE teachers SET qr_token = ? WHERE id = ?').run(newToken, id);
+  const baseUrl = getBaseUrl(req);
+  res.json({
+    ok: true,
+    qr_token: newToken,
+    qr_url: `${baseUrl}/t/${newToken}`,
+  });
+});
+
+app.get('/api/admin/teachers/:id/qr.png', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const teacher = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  if (!teacher) return res.status(404).send('Not found');
+
+  const baseUrl = getBaseUrl(req);
+  const url = `${baseUrl}/t/${teacher.qr_token}`;
+  const pngBuffer = await QRCode.toBuffer(url, {
+    width: 360,
+    margin: 2,
+    color: { dark: '#0f172a', light: '#ffffff' },
+  });
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(pngBuffer);
+});
+
+app.get('/api/admin/payments', requireAdmin, (req, res) => {
+  const search = String(req.query.search || '').trim().toLocaleLowerCase('tr-TR');
+  const teacherId = req.query.teacherId ? String(req.query.teacherId) : '';
+  const status = String(req.query.status || 'all');
+
+  let rows = db
+    .prepare(
+      `SELECT p.*, t.name AS teacher_name
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.teacher_id
+       ORDER BY p.sira_no ASC, p.id ASC`
+    )
+    .all();
+
+  if (teacherId === 'unmatched') {
+    rows = rows.filter((r) => !r.teacher_id);
+  } else if (teacherId) {
+    const tid = Number(teacherId);
+    rows = rows.filter((r) => r.teacher_id === tid);
+  }
+
+  if (status === 'entered') {
+    rows = rows.filter((r) => r.entered_amount !== null && r.entered_amount !== undefined);
+  } else if (status === 'pending') {
+    rows = rows.filter((r) => r.entered_amount === null || r.entered_amount === undefined);
+  } else if (status === 'unmatched') {
+    rows = rows.filter((r) => !r.teacher_id);
+  }
+
+  if (search) {
+    rows = rows.filter(
+      (r) =>
+        r.student_name.toLocaleLowerCase('tr-TR').includes(search) ||
+        r.business_name.toLocaleLowerCase('tr-TR').includes(search) ||
+        (r.teacher_name || '').toLocaleLowerCase('tr-TR').includes(search) ||
+        r.tc_no.includes(search)
+    );
+  }
+
+  res.json({ payments: rows });
+});
+
+app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const payment = db.prepare('SELECT * FROM payments WHERE id = ?').get(id);
+  if (!payment) return res.status(404).json({ error: 'Kayıt bulunamadı.' });
+
+  if (req.body?.teacher_id !== undefined) {
+    const tid = req.body.teacher_id ? Number(req.body.teacher_id) : null;
+    db.prepare('UPDATE payments SET teacher_id = ?, match_method = ? WHERE id = ?').run(
+      tid,
+      tid ? 'manual' : 'unmatched',
+      id
+    );
+  }
+
+  if (req.body?.entered_amount !== undefined) {
+    const val =
+      req.body.entered_amount === null || req.body.entered_amount === ''
+        ? null
+        : Math.round(Number(req.body.entered_amount) * 100) / 100;
+    db.prepare('UPDATE payments SET entered_amount = ?, updated_at = ? WHERE id = ?').run(
+      val,
+      new Date().toISOString(),
+      id
+    );
+  }
+
+  const updated = db
+    .prepare(
+      `SELECT p.*, t.name AS teacher_name
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.teacher_id
+       WHERE p.id = ?`
+    )
+    .get(id);
+  res.json({ ok: true, payment: updated });
+});
+
+app.get('/api/admin/export', requireAdmin, (req, res) => {
+  const mode = req.query.mode === 'entered_or_expected' ? 'entered_or_expected' : 'entered_or_zero';
+  try {
+    const { buffer, downloadName } = exportUpdatedPaymentExcel({ mode });
+    res.setHeader('Content-Type', 'application/vnd.ms-excel');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="odeme_listesi_islenmis.xls"; filename*=UTF-8''${encodeURIComponent(downloadName)}`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Dışa aktarma başarısız.' });
+  }
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  const ips = getLanIps();
+  console.log(`İşletme Ödeme Takip Sistemi çalışıyor:`);
+  console.log(`  Yerel:  http://localhost:${PORT}`);
+  console.log(`  Yönetim: http://localhost:${PORT}/admin`);
+  for (const ip of ips) {
+    console.log(`  Ağ (Mobil QR): http://${ip}:${PORT}`);
+  }
+});

@@ -1,0 +1,420 @@
+const fs = require('node:fs');
+const XLSX = require('xlsx');
+const { db, normalizeTr, getOrCreateTeacher, getSetting, setSetting } = require('./db');
+
+function toNumber(val) {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (val === null || val === undefined || val === '') return 0;
+  let s = String(val).trim();
+  // Handle Turkish formatted numbers like "5.563.720,95" or "8422.65"
+  if (s.includes(',') && s.includes('.')) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (s.includes(',')) {
+    s = s.replace(',', '.');
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function importRadGridFile(filePath, originalName = 'RadGridExport.xls') {
+  const wb = XLSX.readFile(filePath);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  if (rows.length < 2) {
+    throw new Error('Öğrenci/Öğretmen listesi boş veya geçersiz.');
+  }
+
+  const header = rows[0].map((h) => normalizeTr(h));
+  const colIdx = {
+    tc: header.findIndex((h) => h.includes('T.C') || h === 'TC NO' || h.includes('KİMLİK')),
+    ogrId: header.findIndex((h) => h.includes('ÖĞR.ID') || h === 'OGR.ID'),
+    ogrNo: header.findIndex((h) => h.includes('ÖĞR.NO') || h === 'OGR.NO'),
+    name: header.findIndex((h) => h.includes('AD SOYAD')),
+    sinif: header.findIndex((h) => h === 'SINIF'),
+    sube: header.findIndex((h) => h === 'ŞUBE' || h === 'SUBE'),
+    tel: header.findIndex((h) => h.includes('ÖĞRENCİ TEL')),
+    dal: header.findIndex((h) => h === 'DAL'),
+    teacher: header.findIndex((h) => h === 'ÖĞRETMEN' || h === 'OGRETMEN'),
+    business: header.findIndex((h) => h === 'İŞLETME' || h === 'ISLETME'),
+    businessTel: header.findIndex((h) => h.includes('İŞYERİ TEL')),
+  };
+
+  if (colIdx.name === -1 || colIdx.teacher === -1) {
+    throw new Error('Dosyada "Ad Soyad" veya "Öğretmen" sütunu bulunamadı.');
+  }
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM students_radgrid').run();
+
+    const insertStmt = db.prepare(`
+      INSERT INTO students_radgrid (
+        tc_masked, ogr_id, ogr_no, full_name, normalized_name,
+        sinif, sube, student_tel, dal, teacher_id, teacher_name,
+        business_name, normalized_business, business_tel
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    let studentCount = 0;
+    const teacherNames = new Set();
+
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const fullName = String(r[colIdx.name] || '').trim();
+      if (!fullName) continue;
+
+      const teacherName = String(r[colIdx.teacher] || '').trim();
+      let teacherId = null;
+      if (teacherName) {
+        const teacher = getOrCreateTeacher(teacherName);
+        teacherId = teacher ? teacher.id : null;
+        teacherNames.add(teacherName);
+      }
+
+      const businessName = colIdx.business >= 0 ? String(r[colIdx.business] || '').trim() : '';
+
+      insertStmt.run(
+        colIdx.tc >= 0 ? String(r[colIdx.tc] || '').trim() : '',
+        colIdx.ogrId >= 0 ? String(r[colIdx.ogrId] || '').trim() : '',
+        colIdx.ogrNo >= 0 ? String(r[colIdx.ogrNo] || '').trim() : '',
+        fullName,
+        normalizeTr(fullName),
+        colIdx.sinif >= 0 ? String(r[colIdx.sinif] || '').trim() : '',
+        colIdx.sube >= 0 ? String(r[colIdx.sube] || '').trim() : '',
+        colIdx.tel >= 0 ? String(r[colIdx.tel] || '').trim() : '',
+        colIdx.dal >= 0 ? String(r[colIdx.dal] || '').trim() : '',
+        teacherId,
+        teacherName,
+        businessName,
+        normalizeTr(businessName),
+        colIdx.businessTel >= 0 ? String(r[colIdx.businessTel] || '').trim() : ''
+      );
+      studentCount++;
+    }
+
+    setSetting('radgrid_file_name', originalName);
+    setSetting('radgrid_imported_at', new Date().toISOString());
+    db.exec('COMMIT');
+
+    // Re-match existing payments if any exist
+    const rematched = rematchPaymentsWithRadGrid();
+
+    return {
+      studentCount,
+      teacherCount: teacherNames.size,
+      rematched,
+    };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+function buildRadGridLookups() {
+  const radRows = db.prepare('SELECT * FROM students_radgrid').all();
+  const byTcAndName = new Map();
+  const byNameAndBiz = new Map();
+  const byNameList = new Map();
+  const byBizTeachers = new Map();
+
+  for (const r of radRows) {
+    const tc = String(r.tc_masked || '').trim();
+    if (tc.length >= 4) {
+      const key = `${r.normalized_name}|${tc.slice(0, 2)}|${tc.slice(-2)}`;
+      byTcAndName.set(key, r);
+    }
+    if (r.normalized_business) {
+      const nbKey = `${r.normalized_name}|${r.normalized_business}`;
+      byNameAndBiz.set(nbKey, r);
+
+      if (!byBizTeachers.has(r.normalized_business)) {
+        byBizTeachers.set(r.normalized_business, new Set());
+      }
+      if (r.teacher_id) {
+        byBizTeachers.get(r.normalized_business).add(r.teacher_id);
+      }
+    }
+    if (!byNameList.has(r.normalized_name)) {
+      byNameList.set(r.normalized_name, []);
+    }
+    byNameList.get(r.normalized_name).push(r);
+  }
+
+  return { byTcAndName, byNameAndBiz, byNameList, byBizTeachers };
+}
+
+function matchStudent(lookups, normName, tcNo, normBiz) {
+  const tc = String(tcNo || '').trim();
+  if (tc.length >= 4) {
+    const key = `${normName}|${tc.slice(0, 2)}|${tc.slice(-2)}`;
+    const hit = lookups.byTcAndName.get(key);
+    if (hit && hit.teacher_id) {
+      return { teacherId: hit.teacher_id, method: 'tc_name', sinif: hit.sinif, sube: hit.sube };
+    }
+  }
+
+  if (normBiz) {
+    const hit = lookups.byNameAndBiz.get(`${normName}|${normBiz}`);
+    if (hit && hit.teacher_id) {
+      return { teacherId: hit.teacher_id, method: 'name_business', sinif: hit.sinif, sube: hit.sube };
+    }
+  }
+
+  const nameHits = lookups.byNameList.get(normName) || [];
+  if (nameHits.length === 1 && nameHits[0].teacher_id) {
+    return {
+      teacherId: nameHits[0].teacher_id,
+      method: 'name_only',
+      sinif: nameHits[0].sinif,
+      sube: nameHits[0].sube,
+    };
+  }
+
+  if (normBiz && lookups.byBizTeachers.has(normBiz)) {
+    const tSet = lookups.byBizTeachers.get(normBiz);
+    if (tSet.size === 1) {
+      const [onlyTeacherId] = [...tSet];
+      return { teacherId: onlyTeacherId, method: 'business_inferred', sinif: '', sube: '' };
+    }
+  }
+
+  return { teacherId: null, method: 'unmatched', sinif: '', sube: '' };
+}
+
+function rematchPaymentsWithRadGrid() {
+  const payments = db.prepare('SELECT id, normalized_name, tc_no, normalized_business, match_method FROM payments').all();
+  if (payments.length === 0) return 0;
+
+  const lookups = buildRadGridLookups();
+  const upd = db.prepare(
+    'UPDATE payments SET teacher_id = ?, match_method = ?, sinif = ?, sube = ? WHERE id = ?'
+  );
+
+  let matchedCount = 0;
+  db.exec('BEGIN');
+  try {
+    for (const p of payments) {
+      if (p.match_method === 'manual') continue;
+      const m = matchStudent(lookups, p.normalized_name, p.tc_no, p.normalized_business);
+      upd.run(m.teacherId, m.method, m.sinif || '', m.sube || '', p.id);
+      if (m.teacherId) matchedCount++;
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return matchedCount;
+}
+
+function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls', { preserveEntered = false } = {}) {
+  const wb = XLSX.readFile(filePath);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  if (rows.length < 4) {
+    throw new Error('Ödeme listesi dosyası boş veya geçersiz.');
+  }
+
+  // Extract period title from row 0 if present
+  const titleText = String(rows[0]?.[0] || '').trim();
+  const periodMatch = titleText.match(/([A-ZÇĞİÖŞÜa-zçğıöşü]+\s*\/\s*\d{4})/);
+  const periodTitle = periodMatch ? periodMatch[1].replace(/\s+/g, ' ') : originalName;
+
+  // Find header row (contains "TC Kimlik No" or "Öğrenci Adı Soyadı")
+  let headerRowIdx = -1;
+  for (let i = 0; i < Math.min(10, rows.length); i++) {
+    const joined = rows[i].map((c) => normalizeTr(c)).join('|');
+    if (joined.includes('ÖĞRENCİ ADI') || joined.includes('TC KİMLİK')) {
+      headerRowIdx = i;
+      break;
+    }
+  }
+  if (headerRowIdx === -1) {
+    throw new Error('Ödeme listesi başlık satırı bulunamadı.');
+  }
+
+  const header = rows[headerRowIdx].map((h) => normalizeTr(h));
+  const col = {
+    sira: header.findIndex((h) => h === 'SIRA'),
+    business: header.findIndex((h) => h.includes('İŞLETME ADI')),
+    empCount: header.findIndex((h) => h.includes('ÇALIŞAN')),
+    tc: header.findIndex((h) => h.includes('TC KİMLİK')),
+    name: header.findIndex((h) => h.includes('ÖĞRENCİ ADI')),
+    paidDays: header.findIndex((h) => h.includes('TOPLAM GÜN')),
+    absentDays: header.findIndex((h) => h.includes('DEVAMSIZ')),
+    pastPay: header.findIndex((h) => h.includes('GEÇMİŞ DÖNEM')),
+    expected: header.findIndex((h) => h.includes('TOPLAM TUTAR')),
+  };
+
+  if (col.name === -1 || col.expected === -1) {
+    throw new Error('Ödeme listesinde gerekli sütunlar (Öğrenci Adı Soyadı / Toplam Tutar) bulunamadı.');
+  }
+
+  // Optionally preserve existing entered amounts by TC No
+  const preservedByTc = new Map();
+  if (preserveEntered) {
+    const prev = db
+      .prepare('SELECT tc_no, entered_amount, dekont_received, teacher_note, updated_at, updated_by_teacher_id FROM payments WHERE entered_amount IS NOT NULL OR dekont_received = 1')
+      .all();
+    for (const p of prev) {
+      if (p.tc_no) preservedByTc.set(String(p.tc_no).trim(), p);
+    }
+  }
+
+  const lookups = buildRadGridLookups();
+
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM payments').run();
+
+    const insertStmt = db.prepare(`
+      INSERT INTO payments (
+        excel_row, sira_no, business_name, normalized_business, employee_count,
+        tc_no, student_name, normalized_name, paid_days, absent_days,
+        past_period_payment, expected_amount, entered_amount, dekont_received,
+        teacher_note, teacher_id, match_method, sinif, sube, updated_at, updated_by_teacher_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    let totalRows = 0;
+    let matchedCount = 0;
+    let totalRowExcelIdx = null;
+
+    for (let i = headerRowIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      const rowText = r.map((c) => String(c || '')).join(' ').toLocaleLowerCase('tr-TR');
+      if (rowText.includes('genel toplam')) {
+        totalRowExcelIdx = i + 1;
+        continue;
+      }
+
+      const studentName = String(r[col.name] || '').trim();
+      const siraVal = col.sira >= 0 ? r[col.sira] : '';
+      if (!studentName || (siraVal === '' && !r[col.tc])) continue;
+
+      const businessName = col.business >= 0 ? String(r[col.business] || '').trim() : '';
+      const tcNo = col.tc >= 0 ? String(r[col.tc] || '').trim() : '';
+      const normName = normalizeTr(studentName);
+      const normBiz = normalizeTr(businessName);
+
+      const m = matchStudent(lookups, normName, tcNo, normBiz);
+      if (m.teacherId) matchedCount++;
+
+      const prev = preservedByTc.get(tcNo);
+
+      insertStmt.run(
+        i + 1, // 1-indexed Excel row
+        Number(siraVal) || totalRows + 1,
+        businessName,
+        normBiz,
+        col.empCount >= 0 ? Number(r[col.empCount]) || 0 : 0,
+        tcNo,
+        studentName,
+        normName,
+        col.paidDays >= 0 ? Number(r[col.paidDays]) || 0 : 0,
+        col.absentDays >= 0 ? Number(r[col.absentDays]) || 0 : 0,
+        col.pastPay >= 0 ? toNumber(r[col.pastPay]) : 0,
+        toNumber(r[col.expected]),
+        prev ? prev.entered_amount : null,
+        prev ? prev.dekont_received : 0,
+        prev ? prev.teacher_note : '',
+        m.teacherId,
+        m.method,
+        m.sinif || '',
+        m.sube || '',
+        prev ? prev.updated_at : null,
+        prev ? prev.updated_by_teacher_id : null
+      );
+      totalRows++;
+    }
+
+    setSetting('payment_file_path', filePath);
+    setSetting('payment_file_name', originalName);
+    setSetting('period_title', periodTitle);
+    setSetting('expected_col_index', String(col.expected));
+    if (totalRowExcelIdx) {
+      setSetting('total_row_excel_idx', String(totalRowExcelIdx));
+    }
+    setSetting('payment_imported_at', new Date().toISOString());
+
+    db.exec('COMMIT');
+
+    return {
+      totalRows,
+      matchedCount,
+      unmatchedCount: totalRows - matchedCount,
+      periodTitle,
+    };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+function exportUpdatedPaymentExcel({ mode = 'entered_or_zero' } = {}) {
+  const filePath = getSetting('payment_file_path');
+  if (!filePath || !fs.existsSync(filePath)) {
+    throw new Error('Henüz sisteme ödeme listesi dosyası yüklenmemiş.');
+  }
+
+  const wb = XLSX.readFile(filePath);
+  const sheetName = wb.SheetNames[0];
+  const ws = wb.Sheets[sheetName];
+
+  const colIdx = Number(getSetting('expected_col_index', '9'));
+  const colLetter = XLSX.utils.encode_col(colIdx);
+
+  const payments = db.prepare('SELECT excel_row, expected_amount, entered_amount FROM payments ORDER BY excel_row ASC').all();
+
+  let grandTotal = 0;
+  for (const p of payments) {
+    let val = 0;
+    if (mode === 'entered_or_expected') {
+      val = p.entered_amount !== null && p.entered_amount !== undefined ? Number(p.entered_amount) : Number(p.expected_amount || 0);
+    } else {
+      val = p.entered_amount !== null && p.entered_amount !== undefined ? Number(p.entered_amount) : 0;
+    }
+    val = Math.round(val * 100) / 100;
+    grandTotal += val;
+
+    const cellAddr = `${colLetter}${p.excel_row}`;
+    if (!ws[cellAddr]) {
+      ws[cellAddr] = { t: 'n', v: val };
+    } else {
+      ws[cellAddr].t = 'n';
+      ws[cellAddr].v = val;
+      delete ws[cellAddr].w;
+    }
+  }
+
+  const totalRowIdx = getSetting('total_row_excel_idx');
+  if (totalRowIdx) {
+    const totalCellAddr = `${colLetter}${totalRowIdx}`;
+    const roundedTotal = Math.round(grandTotal * 100) / 100;
+    const formattedTotal = roundedTotal.toLocaleString('tr-TR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    if (!ws[totalCellAddr]) {
+      ws[totalCellAddr] = { t: 's', v: formattedTotal };
+    } else {
+      ws[totalCellAddr].t = 's';
+      ws[totalCellAddr].v = formattedTotal;
+      delete ws[totalCellAddr].w;
+    }
+  }
+
+  const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });
+  const origName = getSetting('payment_file_name', 'Ogrenci_odeme_listesi.xls');
+  const baseName = origName.replace(/\.(xls|xlsx)$/i, '');
+  const downloadName = `${baseName}_islenmis.xls`;
+
+  return { buffer, downloadName, grandTotal };
+}
+
+module.exports = {
+  importRadGridFile,
+  importPaymentFile,
+  rematchPaymentsWithRadGrid,
+  exportUpdatedPaymentExcel,
+};

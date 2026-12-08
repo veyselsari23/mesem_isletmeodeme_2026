@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>İşletme Ödeme Takip</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .mobile-shell {
+      max-width: 640px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 32px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+    }
+    .topbar-title {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .topbar-sub {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .topbar-logout {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .content {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+    }
+    .stat-value.money { font-size: 16px; }
+
+    .search-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .pill {
+      flex: 1;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .biz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .biz-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .biz-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .biz-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .biz-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .chevron {
+      font-size: 12px;
+      color: var(--muted);
+      transition: transform 0.15s;
+    }
+    .biz-card.open .chevron { transform: rotate(180deg); }
+
+    .student-list {
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .biz-card.open .student-list { display: block; }
+
+    .student-row {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .student-row:last-child { border-bottom: none; }
+    .student-row:active { background: var(--surface-2); }
+
+    .stu-name {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .stu-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .stu-amounts {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .stu-expected {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stu-entered {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Login card */
+    .login-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .qr-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    /* Bottom Sheet Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; padding: 20px; }
+    }
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-radius: 20px 20px 0 0;
+      padding: 18px 18px 24px;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+    @media (min-width: 640px) {
+      .sheet { border-radius: 18px; }
+    }
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      margin: 0 auto 14px;
+    }
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .sheet-biz {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .expected-banner {
+      margin: 14px 0;
+      padding: 12px 14px;
+      background: var(--primary-soft);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .expected-banner-label {
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .expected-banner-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .amount-input {
+      font-size: 22px;
+      font-weight: 700;
+      min-height: 52px;
+      text-align: right;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      margin-bottom: 14px;
+      background: var(--surface-2);
+    }
+    .check-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+    }
+    .sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .sheet-row-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-shell">
+    <!-- Login Screen -->
+    <div id="loginView" class="login-wrap hidden">
+      <div class="card login-card">
+        <div class="qr-icon">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/><path d="M14 20h3"/>
+          </svg>
+        </div>
+        <h2 style="margin: 0 0 8px; font-size: 20px;">Öğretmen Girişi</h2>
+        <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">
+          Size verilen <strong>sabit QR anahtarını</strong> telefon kameranızla bir kez okutmanız yeterlidir. Sonraki girişlerde otomatik açılır.
+        </p>
+
+        <div id="loginError" class="badge badge-danger hidden" style="margin-bottom: 14px; padding: 8px 12px; width: 100%; justify-content: center;"></div>
+
+        <form id="manualAuthForm" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
+          <label for="manualToken" style="font-size: 13px; font-weight: 600; color: var(--muted);">
+            Veya QR Anahtar Kodu / Bağlantısı:
+          </label>
+          <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu yapıştırın..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Giriş Yap</button>
+        </form>
+
+        <div style="margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px;">
+          <a href="/admin" style="color: var(--primary); font-weight: 600; text-decoration: none;">Yönetici Paneli →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teacher App View -->
+    <div id="appView" class="hidden">
+      <header class="topbar">
+        <div>
+          <div class="topbar-title" id="teacherName">Öğretmen</div>
+          <div class="topbar-sub" id="periodTitle">Ödeme Listesi</div>
+        </div>
+        <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
+      </header>
+
+      <main class="content">
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="stat-label">İşletme / Öğrenci</div>
+            <div class="stat-value" id="statCounts">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">İşlenen Öğrenci</div>
+            <div class="stat-value" id="statDone">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Toplam Beklenen</div>
+            <div class="stat-value money" id="statExpected">0,00 ₺</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Toplam İşlenen</div>
+            <div class="stat-value money" id="statEntered" style="color: var(--success);">0,00 ₺</div>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input id="searchInput" class="input" type="search" placeholder="İşletme veya öğrenci adı ara..." />
+          <div class="filter-pills">
+            <button class="pill active" data-filter="all" type="button">Tümü</button>
+            <button class="pill" data-filter="pending" type="button">Bekleyen</button>
+            <button class="pill" data-filter="entered" type="button">İşlenen</button>
+          </div>
+        </div>
+
+        <div id="businessList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Payment Entry Sheet -->
+  <div id="sheetBackdrop" class="modal-backdrop hidden">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="sheetStudentName">Öğrenci Adı</div>
+      <div class="sheet-biz" id="sheetBizName">İşletme Adı</div>
+      <div class="stu-sub" id="sheetMeta" style="margin-top: 4px;"></div>
+
+      <div class="expected-banner">
+        <span class="expected-banner-label">Listede Ödenecek Tutar</span>
+        <span class="expected-banner-val" id="sheetExpected">0,00 ₺</span>
+      </div>
+
+      <button id="quickFullBtn" type="button" class="btn btn-success" style="width: 100%; margin-bottom: 14px;">
+        ✓ Tamamını İşle (<span id="quickFullAmount">0,00 ₺</span>)
+      </button>
+
+      <div class="field">
+        <label for="sheetAmountInput">Ödenen Tutar (₺)</label>
+        <input id="sheetAmountInput" class="input amount-input" type="text" inputmode="decimal" placeholder="0,00" />
+      </div>
+
+      <label class="check-row">
+        <input id="sheetDekontCheck" type="checkbox" />
+        <div>
+          <div style="font-weight: 600; font-size: 14px;">Dekont Geldi / Görüldü</div>
+          <div style="font-size: 12px; color: var(--muted);">İşletme ödeme dekontunu iletti</div>
+        </div>
+      </label>
+
+      <div class="field">
+        <label for="sheetNoteInput">Not (İsteğe bağlı)</label>
+        <input id="sheetNoteInput" class="input" type="text" placeholder="Örn: Eksik yatırıldı, elden ödendi..." maxlength="300" />
+      </div>
+
+      <div class="sheet-actions">
+        <div class="sheet-row-btns">
+          <button id="sheetSaveBtn" type="button" class="btn btn-primary">Kaydet</button>
+          <button id="sheetCancelBtn" type="button" class="btn btn-outline">Kapat</button>
+        </div>
+        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline btn-sm">Girilen Tutarı Temizle</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const TOKEN_KEY = 'teacher_qr_token';
+    let currentData = null;
+    let currentFilter = 'all';
+    let activeStudent = null;
+    const openBusinesses = new Set();
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getStoredToken() {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function setStoredToken(t) {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const t = getStoredToken();
+      if (t) headers['X-Teacher-Token'] = t;
+      if (options.body && typeof options.body === 'string') {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Bir hata oluştu.');
+      return data;
+    }
+
+    async function init() {
+      const params = new URLSearchParams(window.location.search);
+      const k = params.get('k');
+      const err = params.get('error');
+
+      if (k) {
+        setStoredToken(k);
+        window.history.replaceState({}, '', '/');
+      }
+
+      if (err === 'invalid_qr') {
+        showLogin('Geçersiz veya pasif QR anahtarı.');
+        return;
+      }
+
+      try {
+        await loadDashboard();
+      } catch {
+        showLogin();
+      }
+    }
+
+    function showLogin(errorMsg = '') {
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      const errEl = document.getElementById('loginError');
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+    }
+
+    async function loadDashboard() {
+      const data = await apiFetch('/api/teacher/me');
+      currentData = data;
+      setStoredToken(data.teacher.qr_token);
+
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+
+      document.getElementById('teacherName').textContent = data.teacher.name;
+      document.getElementById('periodTitle').textContent = data.periodTitle || 'Ödeme Listesi';
+
+      const s = data.summary;
+      document.getElementById('statCounts').textContent = `${s.businessCount} / ${s.studentCount}`;
+      document.getElementById('statDone').textContent = `${s.completedCount} / ${s.studentCount}`;
+      document.getElementById('statExpected').textContent = fmtMoney(s.totalExpected);
+      document.getElementById('statEntered').textContent = fmtMoney(s.totalEntered);
+
+      renderBusinesses();
+    }
+
+    function renderBusinesses() {
+      const container = document.getElementById('businessList');
+      const q = document.getElementById('searchInput').value.trim().toLocaleLowerCase('tr-TR');
+      container.innerHTML = '';
+
+      if (!currentData || !currentData.businesses.length) {
+        container.innerHTML = `<div class="card" style="padding: 24px; text-align: center; color: var(--muted);">Size atanmış öğrenci ödeme kaydı bulunamadı.</div>`;
+        return;
+      }
+
+      let renderedCount = 0;
+
+      for (const biz of currentData.businesses) {
+        const bizMatch = biz.business_name.toLocaleLowerCase('tr-TR').includes(q);
+        const filteredStudents = biz.students.filter((st) => {
+          const isEntered = st.entered_amount !== null && st.entered_amount !== undefined;
+          if (currentFilter === 'pending' && isEntered) return false;
+          if (currentFilter === 'entered' && !isEntered) return false;
+          if (!q) return true;
+          return bizMatch || st.student_name.toLocaleLowerCase('tr-TR').includes(q);
+        });
+
+        if (!filteredStudents.length) continue;
+        renderedCount++;
+
+        const isOpen = Boolean(q) || openBusinesses.has(biz.normalized_business);
+        const allDone = biz.completed_count === biz.students.length;
+
+        const card = document.createElement('div');
+        card.className = `biz-card ${isOpen ? 'open' : ''}`;
+
+        const header = document.createElement('button');
+        header.type = 'button';
+        header.className = 'biz-header';
+        header.innerHTML = `
+          <div>
+            <div class="biz-name">${escapeHtml(biz.business_name)}</div>
+            <div class="biz-meta">
+              <span>${biz.students.length} öğrenci</span>
+              <span>•</span>
+              <span>Beklenen: <strong>${fmtMoney(biz.total_expected)}</strong></span>
+              ${biz.total_entered > 0 ? `<span>•</span><span style="color:var(--success)">İşlenen: <strong>${fmtMoney(biz.total_entered)}</strong></span>` : ''}
+            </div>
+          </div>
+          <div class="biz-right">
+            <span class="badge ${allDone ? 'badge-success' : biz.completed_count > 0 ? 'badge-info' : 'badge-warning'}">
+              ${biz.completed_count}/${biz.students.length} İşlendi
+            </span>
+            <span class="chevron">▼</span>
+          </div>
+        `;
+        header.addEventListener('click', () => {
+          if (card.classList.contains('open')) {
+            card.classList.remove('open');
+            openBusinesses.delete(biz.normalized_business);
+          } else {
+            card.classList.add('open');
+            openBusinesses.add(biz.normalized_business);
+          }
+        });
+
+        const list = document.createElement('div');
+        list.className = 'student-list';
+
+        for (const st of filteredStudents) {
+          const isEntered = st.entered_amount !== null && st.entered_amount !== undefined;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'student-row';
+
+          let statusHtml = `<span class="badge badge-neutral">Bekliyor</span>`;
+          if (isEntered) {
+            const diff = Math.abs(Number(st.entered_amount) - Number(st.expected_amount));
+            const cls = diff < 0.01 ? 'badge-success' : 'badge-warning';
+            statusHtml = `<div class="stu-entered" style="color:${diff < 0.01 ? 'var(--success)' : 'var(--warning)'}">${fmtMoney(st.entered_amount)}</div>`;
+          }
+
+          const classInfo = [st.sinif ? `${st.sinif}. Sınıf` : '', st.sube || ''].filter(Boolean).join(' • ');
+
+          row.innerHTML = `
+            <div>
+              <div class="stu-name">${escapeHtml(st.student_name)}</div>
+              <div class="stu-sub">
+                ${classInfo ? escapeHtml(classInfo) + ' • ' : ''}Gün: ${st.paid_days} | Devamsız: ${st.absent_days}
+                ${st.dekont_received ? ' • <span style="color:var(--success);font-weight:600;">Dekont ✓</span>' : ''}
+              </div>
+              ${st.teacher_note ? `<div class="stu-sub" style="color:var(--primary);">Not: ${escapeHtml(st.teacher_note)}</div>` : ''}
+            </div>
+            <div class="stu-amounts">
+              <div class="stu-expected">Ödenecek: ${fmtMoney(st.expected_amount)}</div>
+              ${statusHtml}
+            </div>
+          `;
+          row.addEventListener('click', () => openSheet(st));
+          list.appendChild(row);
+        }
+
+        card.appendChild(header);
+        card.appendChild(list);
+        container.appendChild(card);
+      }
+
+      if (renderedCount === 0) {
+        container.innerHTML = `<div class="card" style="padding: 24px; text-align: center; color: var(--muted);">Aramanıza veya filtrenize uygun kayıt yok.</div>`;
+      }
+    }
+
+    function openSheet(st) {
+      activeStudent = st;
+      document.getElementById('sheetStudentName').textContent = st.student_name;
+      document.getElementById('sheetBizName').textContent = st.business_name;
+      document.getElementById('sheetMeta').textContent = `Ödeme Günü: ${st.paid_days} • Devamsız: ${st.absent_days}`;
+      document.getElementById('sheetExpected').textContent = fmtMoney(st.expected_amount);
+      document.getElementById('quickFullAmount').textContent = fmtMoney(st.expected_amount);
+
+      const hasEntered = st.entered_amount !== null && st.entered_amount !== undefined;
+      document.getElementById('sheetAmountInput').value = hasEntered
+        ? String(st.entered_amount).replace('.', ',')
+        : '';
+      document.getElementById('sheetDekontCheck').checked = Boolean(st.dekont_received);
+      document.getElementById('sheetNoteInput').value = st.teacher_note || '';
+
+      document.getElementById('sheetBackdrop').classList.remove('hidden');
+    }
+
+    function closeSheet() {
+      document.getElementById('sheetBackdrop').classList.add('hidden');
+      activeStudent = null;
+    }
+
+    function parseTrAmount(str) {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      const clean = s.includes(',') && s.includes('.')
+        ? s.replace(/\./g, '').replace(',', '.')
+        : s.replace(',', '.');
+      const num = Number(clean);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    async function savePayment({ entered_amount, dekont_received, teacher_note }) {
+      if (!activeStudent) return;
+      try {
+        await apiFetch(`/api/teacher/payment/${activeStudent.id}`, {
+          method: 'POST',
+          body: JSON.stringify({ entered_amount, dekont_received, teacher_note }),
+        });
+        closeSheet();
+        await loadDashboard();
+        showToast('Kayıt güncellendi.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    document.getElementById('quickFullBtn').addEventListener('click', () => {
+      if (!activeStudent) return;
+      savePayment({
+        entered_amount: Number(activeStudent.expected_amount || 0),
+        dekont_received: true,
+        teacher_note: document.getElementById('sheetNoteInput').value,
+      });
+    });
+
+    document.getElementById('sheetSaveBtn').addEventListener('click', () => {
+      const raw = document.getElementById('sheetAmountInput').value;
+      const parsed = parseTrAmount(raw);
+      if (Number.isNaN(parsed) || (parsed !== null && parsed < 0)) {
+        showToast('Lütfen geçerli bir tutar giriniz.');
+        return;
+      }
+      savePayment({
+        entered_amount: parsed,
+        dekont_received: document.getElementById('sheetDekontCheck').checked,
+        teacher_note: document.getElementById('sheetNoteInput').value,
+      });
+    });
+
+    document.getElementById('sheetClearBtn').addEventListener('click', () => {
+      savePayment({
+        entered_amount: null,
+        dekont_received: false,
+        teacher_note: '',
+      });
+    });
+
+    document.getElementById('sheetCancelBtn').addEventListener('click', closeSheet);
+    document.getElementById('sheetBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'sheetBackdrop') closeSheet();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderBusinesses);
+    document.querySelectorAll('.pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderBusinesses();
+      });
+    });
+
+    document.getElementById('manualAuthForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('manualToken').value.trim();
+      if (!token) return;
+      try {
+        const res = await apiFetch('/api/teacher/auth', {
+          method: 'POST',
+          body: JSON.stringify({ token }),
+        });
+        setStoredToken(res.teacher.qr_token);
+        await loadDashboard();
+      } catch (err) {
+        showLogin(err.message);
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      setStoredToken('');
+      await fetch('/api/teacher/logout', { method: 'POST' }).catch(() => {});
+      showLogin();
+    });
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
