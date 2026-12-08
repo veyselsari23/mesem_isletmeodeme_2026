@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f4c81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -14,13 +14,22 @@
   <title>İşletme Ödeme Takip</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: #e2e8f0;
+    }
+
     .mobile-shell {
-      max-width: 640px;
+      width: 100%;
+      max-width: 480px;
       margin: 0 auto;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
       padding-bottom: 32px;
+      background: var(--bg);
+      box-shadow: 0 0 24px rgba(15, 23, 42, 0.08);
     }
 
     .topbar {
@@ -139,6 +148,15 @@
       gap: 10px;
       text-align: left;
       cursor: pointer;
+    }
+    .biz-header > div:first-child,
+    .student-row > div:first-child {
+      min-width: 0;
+      flex: 1;
+    }
+    .biz-name, .stu-name {
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .biz-name {
       font-weight: 700;
