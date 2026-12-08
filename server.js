@@ -29,6 +29,10 @@ const {
 const app = express();
 const PORT = Number(process.env.PORT) || 3100;
 
+function compareTr(a, b) {
+  return String(a || '').localeCompare(String(b || ''), 'tr-TR', { sensitivity: 'base' });
+}
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -185,6 +189,11 @@ app.get('/api/teacher/me', (req, res) => {
     }
   }
 
+  const businesses = [...bizMap.values()].sort((a, b) => compareTr(a.business_name, b.business_name));
+  for (const b of businesses) {
+    b.students.sort((a, b) => compareTr(a.student_name, b.student_name));
+  }
+
   res.json({
     teacher: {
       id: teacher.id,
@@ -202,7 +211,7 @@ app.get('/api/teacher/me', (req, res) => {
       totalExpected: Math.round(totalExpected * 100) / 100,
       totalEntered: Math.round(totalEntered * 100) / 100,
     },
-    businesses: [...bizMap.values()],
+    businesses,
   });
 });
 
@@ -488,7 +497,8 @@ app.get('/api/admin/teachers', requireAdmin, (req, res) => {
     .map((t) => ({
       ...t,
       qr_url: `${baseUrl}/t/${t.qr_token}`,
-    }));
+    }))
+    .sort((a, b) => compareTr(a.name, b.name));
   res.json({ teachers, baseUrl });
 });
 
@@ -594,6 +604,7 @@ app.get('/api/admin/payments', requireAdmin, (req, res) => {
     );
   }
 
+  rows.sort((a, b) => compareTr(a.student_name, b.student_name));
   res.json({ payments: rows });
 });
 
@@ -685,7 +696,8 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         qr_url: `${baseUrl}/t/${t.qr_token}`,
         completion_rate: tot > 0 ? Math.round((ent / tot) * 1000) / 10 : 0,
       };
-    });
+    })
+    .sort((a, b) => compareTr(a.name, b.name));
 
   const teacherParticipation = {
     zero_entered: teacherRows.filter((t) => t.entered_count === 0).length,
@@ -736,6 +748,9 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
        LIMIT 15`
     )
     .all(pid);
+
+  pendingBusinesses.sort((a, b) => compareTr(a.business_name, b.business_name));
+  diffPayments.sort((a, b) => compareTr(a.student_name, b.student_name));
 
   res.json({
     overall: { ...overallRow, completion_rate: completionRate },
