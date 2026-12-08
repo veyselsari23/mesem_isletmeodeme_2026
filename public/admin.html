@@ -346,6 +346,7 @@
         <button class="tab-btn active" data-tab="overview" type="button">Dosya Yükle &amp; İndir</button>
         <button class="tab-btn" data-tab="reports" type="button">Raporlar &amp; Grafikler</button>
         <button class="tab-btn" data-tab="payments" type="button">Öğrenci Ödeme Listesi</button>
+        <button class="tab-btn" data-tab="unmatched" type="button">Hatalı Kayıtlar <span id="unmatchedTabBadge" class="badge badge-danger hidden" style="margin-left:4px;">0</span></button>
         <button class="tab-btn" data-tab="teachers" type="button">Öğretmenler &amp; QR Anahtarları</button>
         <button class="tab-btn" data-tab="settings" type="button">Ayarlar</button>
       </div>
@@ -626,6 +627,41 @@
         </div>
       </section>
 
+      <!-- TAB: Unmatched / Hatalı Kayıtlar -->
+      <section id="tab-unmatched" class="hidden">
+        <div class="card panel" style="margin-bottom:16px; border-left:4px solid var(--danger);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 style="margin:0 0 4px; color:var(--danger);">Öğretmene Denk Gelmeyen (Hatalı / Eşleşmeyen) Kayıtlar</h3>
+              <p class="desc" style="margin:0;">
+                Ödeme listesinde bulunup Dağılım Listesi (<code>RadGridExport.xls</code>) ile öğretmeni eşleştirilemeyen öğrenciler. Buradan doğrudan öğretmen atayabilirsiniz.
+              </p>
+            </div>
+            <button id="exportUnmatchedCsvBtn" type="button" class="btn btn-sm btn-outline">↓ Hatalı Kayıtları İndir (.csv)</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input id="unmatchedSearch" class="input" type="search" placeholder="Öğrenci, işletme veya TC ara..." />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sıra</th>
+                <th>T.C. Kimlik No</th>
+                <th>Öğrenci Adı Soyadı</th>
+                <th>İşletme Adı</th>
+                <th>Ödenecek Tutar</th>
+                <th>Öğretmen Ata</th>
+              </tr>
+            </thead>
+            <tbody id="unmatchedTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- TAB: Teachers & QR -->
       <section id="tab-teachers" class="hidden">
         <div class="toolbar no-print">
@@ -854,7 +890,7 @@
     async function refreshAll() {
       await loadPeriods();
       await Promise.all([loadDashboard(), loadTeachers(), loadReports()]);
-      await loadPayments();
+      await Promise.all([loadPayments(), loadUnmatched()]);
     }
 
     async function loadDashboard() {
@@ -866,6 +902,14 @@
       renderDataEntryState(Boolean(d.dataEntryOpen));
       document.getElementById('kpiTotalStu').textContent = s.total_students || 0;
       document.getElementById('kpiMatched').textContent = `${s.matched_students || 0} (${s.unmatched_students || 0} eşleşmedi)`;
+      const unmBadge = document.getElementById('unmatchedTabBadge');
+      const unmCount = Number(s.unmatched_students || 0);
+      if (unmCount > 0) {
+        unmBadge.textContent = unmCount;
+        unmBadge.classList.remove('hidden');
+      } else {
+        unmBadge.classList.add('hidden');
+      }
       document.getElementById('kpiEntered').textContent = `${s.entered_count || 0} / ${s.total_students || 0}`;
       document.getElementById('kpiExpectedMoney').textContent = fmtMoney(s.total_expected);
       document.getElementById('kpiEnteredMoney').textContent = fmtMoney(s.total_entered);
@@ -1108,11 +1152,88 @@
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        ['overview', 'reports', 'payments', 'teachers', 'settings'].forEach((id) => {
+        ['overview', 'reports', 'payments', 'unmatched', 'teachers', 'settings'].forEach((id) => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
         });
         if (tab === 'reports') loadReports();
+        if (tab === 'unmatched') loadUnmatched();
       });
+    });
+
+    let lastUnmatchedRows = [];
+
+    async function loadUnmatched() {
+      const search = document.getElementById('unmatchedSearch').value.trim();
+      const params = new URLSearchParams({ search, teacherId: 'unmatched', status: 'unmatched' });
+      if (selectedPeriodId) params.set('periodId', String(selectedPeriodId));
+      const data = await api(`/api/admin/payments?${params.toString()}`);
+      lastUnmatchedRows = data.payments || [];
+
+      const tbody = document.getElementById('unmatchedTbody');
+      tbody.innerHTML = '';
+
+      if (!lastUnmatchedRows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--success); font-weight:600;">✓ Öğretmene denk gelmeyen hatalı kayıt yok.</td></tr>';
+        return;
+      }
+
+      const teacherOptionsHtml = ['<option value="">-- Öğretmen Seçin --</option>']
+        .concat(allTeachers.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`))
+        .join('');
+
+      for (const p of lastUnmatchedRows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${p.sira_no || ''}</td>
+          <td style="font-family:monospace;">${escapeHtml(p.tc_no)}</td>
+          <td style="font-weight:600;">${escapeHtml(p.student_name)}</td>
+          <td>${escapeHtml(p.business_name)}</td>
+          <td style="font-weight:600; white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
+          <td>
+            <select class="select unmatched-assign-sel" style="min-height:36px; padding:4px 8px; font-size:13px; min-width:190px;">
+              ${teacherOptionsHtml}
+            </select>
+          </td>
+        `;
+        const sel = tr.querySelector('.unmatched-assign-sel');
+        sel.addEventListener('change', async () => {
+          if (!sel.value) return;
+          await api(`/api/admin/payments/${p.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ teacher_id: Number(sel.value) }),
+          });
+          showToast(`${p.student_name} için öğretmen atandı.`);
+          await refreshAll();
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById('unmatchedSearch').addEventListener('input', loadUnmatched);
+    document.getElementById('exportUnmatchedCsvBtn').addEventListener('click', () => {
+      if (!lastUnmatchedRows.length) {
+        showToast('İndirilecek hatalı kayıt yok.');
+        return;
+      }
+      const header = ['Sıra', 'TC Kimlik No', 'Öğrenci Adı Soyadı', 'İşletme Adı', 'Ödenecek Tutar'];
+      const csvRows = [header.join(';')].concat(
+        lastUnmatchedRows.map((p) =>
+          [
+            p.sira_no || '',
+            p.tc_no || '',
+            `"${String(p.student_name || '').replace(/"/g, '""')}"`,
+            `"${String(p.business_name || '').replace(/"/g, '""')}"`,
+            String(p.expected_amount || 0).replace('.', ','),
+          ].join(';')
+        )
+      );
+      const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'hatali_eslesmeyen_kayitlar.csv';
+      a.click();
+      URL.revokeObjectURL(url);
     });
 
     let lastReportData = null;
