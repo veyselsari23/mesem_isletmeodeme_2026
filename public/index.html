@@ -530,7 +530,7 @@
       if (options.body && typeof options.body === 'string') {
         headers['Content-Type'] = 'application/json';
       }
-      const res = await fetch(url, { ...options, headers });
+      const res = await fetch(url, { ...options, headers, cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (res.status === 403 && data.systemClosed) {
         showSystemClosed(data.error);
