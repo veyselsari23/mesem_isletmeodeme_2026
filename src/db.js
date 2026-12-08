@@ -46,8 +46,21 @@ db.exec(`
     business_tel TEXT
   );
 
+  CREATE TABLE IF NOT EXISTS periods (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    radgrid_file_name TEXT DEFAULT '',
+    payment_file_name TEXT DEFAULT '',
+    payment_file_path TEXT DEFAULT '',
+    expected_col_index INTEGER NOT NULL DEFAULT 9,
+    total_row_excel_idx INTEGER,
+    is_active INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS payments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    period_id INTEGER REFERENCES periods(id),
     excel_row INTEGER NOT NULL,
     sira_no INTEGER,
     business_name TEXT NOT NULL,
@@ -75,6 +88,13 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(normalized_business);
   CREATE INDEX IF NOT EXISTS idx_teachers_token ON teachers(qr_token);
 `);
+
+// Migrate existing databases that lack payments.period_id
+const payCols = db.prepare("PRAGMA table_info(payments)").all();
+if (!payCols.some((c) => c.name === 'period_id')) {
+  db.exec('ALTER TABLE payments ADD COLUMN period_id INTEGER REFERENCES periods(id);');
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_payments_period ON payments(period_id);');
 
 function normalizeTr(str) {
   return String(str || '')
@@ -117,6 +137,44 @@ if (!getSetting('admin_password_hash')) {
   setSetting('admin_password_hash', hashPassword(initialPass));
 }
 
+// Migrate legacy single-period payments into periods table if needed
+const legacyOrphan = db.prepare('SELECT COUNT(*) AS cnt FROM payments WHERE period_id IS NULL').get().cnt;
+if (legacyOrphan > 0) {
+  let activePeriod = db.prepare('SELECT * FROM periods WHERE is_active = 1 LIMIT 1').get();
+  if (!activePeriod) {
+    const pName = getSetting('period_title', 'Mevcut Dönem');
+    const info = db
+      .prepare(
+        `INSERT INTO periods (name, radgrid_file_name, payment_file_name, payment_file_path, expected_col_index, total_row_excel_idx, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?)`
+      )
+      .run(
+        pName,
+        getSetting('radgrid_file_name', ''),
+        getSetting('payment_file_name', ''),
+        getSetting('payment_file_path', ''),
+        Number(getSetting('expected_col_index', '9')) || 9,
+        getSetting('total_row_excel_idx') ? Number(getSetting('total_row_excel_idx')) : null,
+        getSetting('payment_imported_at', new Date().toISOString())
+      );
+    activePeriod = db.prepare('SELECT * FROM periods WHERE id = ?').get(info.lastInsertRowid);
+  }
+  db.prepare('UPDATE payments SET period_id = ? WHERE period_id IS NULL').run(activePeriod.id);
+}
+
+function getActivePeriod() {
+  return (
+    db.prepare('SELECT * FROM periods WHERE is_active = 1 ORDER BY id DESC LIMIT 1').get() ||
+    db.prepare('SELECT * FROM periods ORDER BY id DESC LIMIT 1').get() ||
+    null
+  );
+}
+
+function getPeriodById(periodId) {
+  if (!periodId) return getActivePeriod();
+  return db.prepare('SELECT * FROM periods WHERE id = ?').get(Number(periodId)) || null;
+}
+
 function getOrCreateTeacher(name) {
   const cleanName = String(name || '').trim();
   const norm = normalizeTr(cleanName);
@@ -152,4 +210,6 @@ module.exports = {
   getSetting,
   setSetting,
   getOrCreateTeacher,
+  getActivePeriod,
+  getPeriodById,
 };

@@ -379,7 +379,10 @@
           <div class="topbar-title" id="teacherName">Öğretmen</div>
           <div class="topbar-sub" id="periodTitle">Ödeme Listesi</div>
         </div>
-        <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select id="teacherPeriodSelect" class="hidden" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:600; max-width:140px;"></select>
+          <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
+        </div>
       </header>
 
       <main class="content">
@@ -468,6 +471,7 @@
     let currentData = null;
     let currentFilter = 'all';
     let activeStudent = null;
+    let selectedPeriodId = null;
     const openBusinesses = new Set();
 
     function fmtMoney(n) {
@@ -539,8 +543,10 @@
     }
 
     async function loadDashboard() {
-      const data = await apiFetch('/api/teacher/me');
+      const q = selectedPeriodId ? `?periodId=${selectedPeriodId}` : '';
+      const data = await apiFetch(`/api/teacher/me${q}`);
       currentData = data;
+      selectedPeriodId = data.currentPeriodId;
       setStoredToken(data.teacher.qr_token);
 
       document.getElementById('loginView').classList.add('hidden');
@@ -548,6 +554,17 @@
 
       document.getElementById('teacherName').textContent = data.teacher.name;
       document.getElementById('periodTitle').textContent = data.periodTitle || 'Ödeme Listesi';
+
+      const pSel = document.getElementById('teacherPeriodSelect');
+      if (data.periods && data.periods.length > 1) {
+        pSel.innerHTML = data.periods
+          .map((p) => `<option value="${p.id}" style="color:#0f172a;">${escapeHtml(p.name)}${p.is_active ? ' ★' : ''}</option>`)
+          .join('');
+        pSel.value = String(data.currentPeriodId);
+        pSel.classList.remove('hidden');
+      } else {
+        pSel.classList.add('hidden');
+      }
 
       const s = data.summary;
       document.getElementById('statCounts').textContent = `${s.businessCount} / ${s.studentCount}`;
@@ -773,6 +790,11 @@
       } catch (err) {
         showLogin(err.message);
       }
+    });
+
+    document.getElementById('teacherPeriodSelect').addEventListener('change', (e) => {
+      selectedPeriodId = e.target.value ? Number(e.target.value) : null;
+      loadDashboard();
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {

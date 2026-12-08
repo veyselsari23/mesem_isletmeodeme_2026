@@ -1,12 +1,19 @@
 const fs = require('node:fs');
 const XLSX = require('xlsx');
-const { db, normalizeTr, getOrCreateTeacher, getSetting, setSetting } = require('./db');
+const {
+  db,
+  normalizeTr,
+  getOrCreateTeacher,
+  getSetting,
+  setSetting,
+  getActivePeriod,
+  getPeriodById,
+} = require('./db');
 
 function toNumber(val) {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
   if (val === null || val === undefined || val === '') return 0;
   let s = String(val).trim();
-  // Handle Turkish formatted numbers like "5.563.720,95" or "8422.65"
   if (s.includes(',') && s.includes('.')) {
     s = s.replace(/\./g, '').replace(',', '.');
   } else if (s.includes(',')) {
@@ -16,7 +23,7 @@ function toNumber(val) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function importRadGridFile(filePath, originalName = 'RadGridExport.xls') {
+function importRadGridFile(filePath, originalName = 'RadGridExport.xls', { periodId = null } = {}) {
   const wb = XLSX.readFile(filePath);
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -94,10 +101,13 @@ function importRadGridFile(filePath, originalName = 'RadGridExport.xls') {
 
     setSetting('radgrid_file_name', originalName);
     setSetting('radgrid_imported_at', new Date().toISOString());
+    if (periodId) {
+      db.prepare('UPDATE periods SET radgrid_file_name = ? WHERE id = ?').run(originalName, Number(periodId));
+    }
     db.exec('COMMIT');
 
-    // Re-match existing payments if any exist
-    const rematched = rematchPaymentsWithRadGrid();
+    const targetPeriodId = periodId || getActivePeriod()?.id || null;
+    const rematched = targetPeriodId ? rematchPaymentsWithRadGrid(targetPeriodId) : 0;
 
     return {
       studentCount,
@@ -181,8 +191,11 @@ function matchStudent(lookups, normName, tcNo, normBiz) {
   return { teacherId: null, method: 'unmatched', sinif: '', sube: '' };
 }
 
-function rematchPaymentsWithRadGrid() {
-  const payments = db.prepare('SELECT id, normalized_name, tc_no, normalized_business, match_method FROM payments').all();
+function rematchPaymentsWithRadGrid(periodId) {
+  if (!periodId) return 0;
+  const payments = db
+    .prepare('SELECT id, normalized_name, tc_no, normalized_business, match_method FROM payments WHERE period_id = ?')
+    .all(Number(periodId));
   if (payments.length === 0) return 0;
 
   const lookups = buildRadGridLookups();
@@ -207,7 +220,11 @@ function rematchPaymentsWithRadGrid() {
   return matchedCount;
 }
 
-function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls', { preserveEntered = false } = {}) {
+function importPaymentFile(
+  filePath,
+  originalName = 'Ogrenci_odeme_listesi.xls',
+  { periodId = null, periodName = '', radgridFileName = '', setActive = true, preserveEntered = false } = {}
+) {
   const wb = XLSX.readFile(filePath);
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -215,12 +232,11 @@ function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls',
     throw new Error('Ödeme listesi dosyası boş veya geçersiz.');
   }
 
-  // Extract period title from row 0 if present
   const titleText = String(rows[0]?.[0] || '').trim();
   const periodMatch = titleText.match(/([A-ZÇĞİÖŞÜa-zçğıöşü]+\s*\/\s*\d{4})/);
-  const periodTitle = periodMatch ? periodMatch[1].replace(/\s+/g, ' ') : originalName;
+  const detectedTitle = periodMatch ? periodMatch[1].replace(/\s+/g, ' ') : originalName.replace(/\.(xls|xlsx)$/i, '');
+  const finalPeriodName = String(periodName || '').trim() || detectedTitle;
 
-  // Find header row (contains "TC Kimlik No" or "Öğrenci Adı Soyadı")
   let headerRowIdx = -1;
   for (let i = 0; i < Math.min(10, rows.length); i++) {
     const joined = rows[i].map((c) => normalizeTr(c)).join('|');
@@ -250,30 +266,53 @@ function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls',
     throw new Error('Ödeme listesinde gerekli sütunlar (Öğrenci Adı Soyadı / Toplam Tutar) bulunamadı.');
   }
 
-  // Optionally preserve existing entered amounts by TC No
-  const preservedByTc = new Map();
-  if (preserveEntered) {
-    const prev = db
-      .prepare('SELECT tc_no, entered_amount, dekont_received, teacher_note, updated_at, updated_by_teacher_id FROM payments WHERE entered_amount IS NOT NULL OR dekont_received = 1')
-      .all();
-    for (const p of prev) {
-      if (p.tc_no) preservedByTc.set(String(p.tc_no).trim(), p);
-    }
-  }
-
   const lookups = buildRadGridLookups();
 
   db.exec('BEGIN');
   try {
-    db.prepare('DELETE FROM payments').run();
+    let targetPeriodId = periodId ? Number(periodId) : null;
+    const preservedByTc = new Map();
+
+    if (targetPeriodId) {
+      if (preserveEntered) {
+        const prev = db
+          .prepare(
+            'SELECT tc_no, entered_amount, dekont_received, teacher_note, updated_at, updated_by_teacher_id FROM payments WHERE period_id = ? AND (entered_amount IS NOT NULL OR dekont_received = 1)'
+          )
+          .all(targetPeriodId);
+        for (const p of prev) {
+          if (p.tc_no) preservedByTc.set(String(p.tc_no).trim(), p);
+        }
+      }
+      db.prepare('DELETE FROM payments WHERE period_id = ?').run(targetPeriodId);
+    } else {
+      if (setActive) {
+        db.prepare('UPDATE periods SET is_active = 0').run();
+      }
+      const pInfo = db
+        .prepare(
+          `INSERT INTO periods (name, radgrid_file_name, payment_file_name, payment_file_path, expected_col_index, is_active, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          finalPeriodName,
+          radgridFileName || getSetting('radgrid_file_name', ''),
+          originalName,
+          filePath,
+          col.expected,
+          setActive ? 1 : 0,
+          new Date().toISOString()
+        );
+      targetPeriodId = Number(pInfo.lastInsertRowid);
+    }
 
     const insertStmt = db.prepare(`
       INSERT INTO payments (
-        excel_row, sira_no, business_name, normalized_business, employee_count,
+        period_id, excel_row, sira_no, business_name, normalized_business, employee_count,
         tc_no, student_name, normalized_name, paid_days, absent_days,
         past_period_payment, expected_amount, entered_amount, dekont_received,
         teacher_note, teacher_id, match_method, sinif, sube, updated_at, updated_by_teacher_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     let totalRows = 0;
@@ -303,7 +342,8 @@ function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls',
       const prev = preservedByTc.get(tcNo);
 
       insertStmt.run(
-        i + 1, // 1-indexed Excel row
+        targetPeriodId,
+        i + 1,
         Number(siraVal) || totalRows + 1,
         businessName,
         normBiz,
@@ -328,22 +368,22 @@ function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls',
       totalRows++;
     }
 
-    setSetting('payment_file_path', filePath);
-    setSetting('payment_file_name', originalName);
-    setSetting('period_title', periodTitle);
-    setSetting('expected_col_index', String(col.expected));
-    if (totalRowExcelIdx) {
-      setSetting('total_row_excel_idx', String(totalRowExcelIdx));
-    }
-    setSetting('payment_imported_at', new Date().toISOString());
+    db.prepare(
+      `UPDATE periods
+       SET payment_file_path = ?, payment_file_name = ?, expected_col_index = ?, total_row_excel_idx = ?,
+           radgrid_file_name = COALESCE(NULLIF(?, ''), radgrid_file_name)
+       WHERE id = ?`
+    ).run(filePath, originalName, col.expected, totalRowExcelIdx, radgridFileName, targetPeriodId);
 
+    setSetting('period_title', finalPeriodName);
     db.exec('COMMIT');
 
     return {
+      periodId: targetPeriodId,
       totalRows,
       matchedCount,
       unmatchedCount: totalRows - matchedCount,
-      periodTitle,
+      periodTitle: finalPeriodName,
     };
   } catch (err) {
     db.exec('ROLLBACK');
@@ -351,26 +391,52 @@ function importPaymentFile(filePath, originalName = 'Ogrenci_odeme_listesi.xls',
   }
 }
 
-function exportUpdatedPaymentExcel({ mode = 'entered_or_zero' } = {}) {
-  const filePath = getSetting('payment_file_path');
-  if (!filePath || !fs.existsSync(filePath)) {
-    throw new Error('Henüz sisteme ödeme listesi dosyası yüklenmemiş.');
+function importBothFiles({
+  radgridPath,
+  radgridName,
+  paymentPath,
+  paymentName,
+  periodName = '',
+  setActive = true,
+}) {
+  const radResult = importRadGridFile(radgridPath, radgridName);
+  const payResult = importPaymentFile(paymentPath, paymentName, {
+    periodName,
+    radgridFileName: radgridName,
+    setActive,
+  });
+  return {
+    ...payResult,
+    radgridStudentCount: radResult.studentCount,
+    teacherCount: radResult.teacherCount,
+  };
+}
+
+function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' } = {}) {
+  const period = getPeriodById(periodId);
+  if (!period || !period.payment_file_path || !fs.existsSync(period.payment_file_path)) {
+    throw new Error('Seçili dönem için ödeme listesi dosyası bulunamadı.');
   }
 
-  const wb = XLSX.readFile(filePath);
+  const wb = XLSX.readFile(period.payment_file_path);
   const sheetName = wb.SheetNames[0];
   const ws = wb.Sheets[sheetName];
 
-  const colIdx = Number(getSetting('expected_col_index', '9'));
+  const colIdx = Number(period.expected_col_index ?? 9);
   const colLetter = XLSX.utils.encode_col(colIdx);
 
-  const payments = db.prepare('SELECT excel_row, expected_amount, entered_amount FROM payments ORDER BY excel_row ASC').all();
+  const payments = db
+    .prepare('SELECT excel_row, expected_amount, entered_amount FROM payments WHERE period_id = ? ORDER BY excel_row ASC')
+    .all(period.id);
 
   let grandTotal = 0;
   for (const p of payments) {
     let val = 0;
     if (mode === 'entered_or_expected') {
-      val = p.entered_amount !== null && p.entered_amount !== undefined ? Number(p.entered_amount) : Number(p.expected_amount || 0);
+      val =
+        p.entered_amount !== null && p.entered_amount !== undefined
+          ? Number(p.entered_amount)
+          : Number(p.expected_amount || 0);
     } else {
       val = p.entered_amount !== null && p.entered_amount !== undefined ? Number(p.entered_amount) : 0;
     }
@@ -387,9 +453,8 @@ function exportUpdatedPaymentExcel({ mode = 'entered_or_zero' } = {}) {
     }
   }
 
-  const totalRowIdx = getSetting('total_row_excel_idx');
-  if (totalRowIdx) {
-    const totalCellAddr = `${colLetter}${totalRowIdx}`;
+  if (period.total_row_excel_idx) {
+    const totalCellAddr = `${colLetter}${period.total_row_excel_idx}`;
     const roundedTotal = Math.round(grandTotal * 100) / 100;
     const formattedTotal = roundedTotal.toLocaleString('tr-TR', {
       minimumFractionDigits: 2,
@@ -405,16 +470,17 @@ function exportUpdatedPaymentExcel({ mode = 'entered_or_zero' } = {}) {
   }
 
   const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });
-  const origName = getSetting('payment_file_name', 'Ogrenci_odeme_listesi.xls');
+  const origName = period.payment_file_name || 'Ogrenci_odeme_listesi.xls';
   const baseName = origName.replace(/\.(xls|xlsx)$/i, '');
   const downloadName = `${baseName}_islenmis.xls`;
 
-  return { buffer, downloadName, grandTotal };
+  return { buffer, downloadName, grandTotal, period };
 }
 
 module.exports = {
   importRadGridFile,
   importPaymentFile,
+  importBothFiles,
   rematchPaymentsWithRadGrid,
   exportUpdatedPaymentExcel,
 };

@@ -16,10 +16,13 @@ const {
   getSetting,
   setSetting,
   getOrCreateTeacher,
+  getActivePeriod,
+  getPeriodById,
 } = require('./src/db');
 const {
   importRadGridFile,
   importPaymentFile,
+  importBothFiles,
   exportUpdatedPaymentExcel,
 } = require('./src/excel');
 
@@ -134,16 +137,21 @@ app.get('/api/teacher/me', (req, res) => {
     return res.status(401).json({ error: 'Oturum bulunamadı.' });
   }
 
-  const rows = db
-    .prepare(
-      `SELECT id, sira_no, business_name, normalized_business, tc_no, student_name,
-              paid_days, absent_days, past_period_payment, expected_amount,
-              entered_amount, dekont_received, teacher_note, sinif, sube, updated_at
-       FROM payments
-       WHERE teacher_id = ?
-       ORDER BY business_name COLLATE NOCASE ASC, student_name COLLATE NOCASE ASC`
-    )
-    .all(teacher.id);
+  const allPeriods = db.prepare('SELECT id, name, is_active FROM periods ORDER BY id DESC').all();
+  const targetPeriod = getPeriodById(req.query.periodId);
+
+  const rows = targetPeriod
+    ? db
+        .prepare(
+          `SELECT id, sira_no, business_name, normalized_business, tc_no, student_name,
+                  paid_days, absent_days, past_period_payment, expected_amount,
+                  entered_amount, dekont_received, teacher_note, sinif, sube, updated_at
+           FROM payments
+           WHERE teacher_id = ? AND period_id = ?
+           ORDER BY business_name COLLATE NOCASE ASC, student_name COLLATE NOCASE ASC`
+        )
+        .all(teacher.id, targetPeriod.id)
+    : [];
 
   // Group by normalized_business
   const bizMap = new Map();
@@ -183,7 +191,9 @@ app.get('/api/teacher/me', (req, res) => {
       name: teacher.name,
       qr_token: teacher.qr_token,
     },
-    periodTitle: getSetting('period_title', 'Ödeme Listesi'),
+    periodTitle: targetPeriod ? targetPeriod.name : 'Ödeme Listesi',
+    currentPeriodId: targetPeriod ? targetPeriod.id : null,
+    periods: allPeriods,
     summary: {
       businessCount: bizMap.size,
       studentCount: rows.length,
@@ -287,7 +297,94 @@ app.post('/api/admin/change-password', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/admin/periods', requireAdmin, (_req, res) => {
+  const periods = db
+    .prepare(
+      `SELECT p.*,
+        COUNT(pay.id) AS total_students,
+        SUM(CASE WHEN pay.entered_amount IS NOT NULL THEN 1 ELSE 0 END) AS entered_count,
+        COALESCE(SUM(pay.expected_amount), 0) AS total_expected,
+        COALESCE(SUM(pay.entered_amount), 0) AS total_entered
+       FROM periods p
+       LEFT JOIN payments pay ON pay.period_id = p.id
+       GROUP BY p.id
+       ORDER BY p.id DESC`
+    )
+    .all();
+  res.json({ periods });
+});
+
+app.post(
+  '/api/admin/periods/create-from-files',
+  requireAdmin,
+  upload.fields([
+    { name: 'radgrid', maxCount: 1 },
+    { name: 'payment', maxCount: 1 },
+  ]),
+  (req, res) => {
+    const radFile = req.files?.radgrid?.[0];
+    const payFile = req.files?.payment?.[0];
+    if (!radFile || !payFile) {
+      return res.status(400).json({ error: 'Hem öğrenci dağılım listesi hem ödeme listesi seçilmelidir.' });
+    }
+    try {
+      const periodName = String(req.body?.periodName || '').trim();
+      const setActive = req.body?.setActive !== 'false' && req.body?.setActive !== '0';
+      const result = importBothFiles({
+        radgridPath: radFile.path,
+        radgridName: radFile.originalname,
+        paymentPath: payFile.path,
+        paymentName: payFile.originalname,
+        periodName,
+        setActive,
+      });
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(400).json({ error: err.message || 'Dönem oluşturulamadı.' });
+    }
+  }
+);
+
+app.post('/api/admin/periods/:id/activate', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const period = db.prepare('SELECT * FROM periods WHERE id = ?').get(id);
+  if (!period) return res.status(404).json({ error: 'Dönem bulunamadı.' });
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE periods SET is_active = 0').run();
+    db.prepare('UPDATE periods SET is_active = 1 WHERE id = ?').run(id);
+    setSetting('period_title', period.name);
+    db.exec('COMMIT');
+    res.json({ ok: true, period });
+  } catch (err) {
+    db.exec('ROLLBACK');
+    res.status(500).json({ error: 'Aktif dönem güncellenemedi.' });
+  }
+});
+
+app.delete('/api/admin/periods/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const period = db.prepare('SELECT * FROM periods WHERE id = ?').get(id);
+  if (!period) return res.status(404).json({ error: 'Dönem bulunamadı.' });
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM payments WHERE period_id = ?').run(id);
+    db.prepare('DELETE FROM periods WHERE id = ?').run(id);
+    if (period.is_active) {
+      const next = db.prepare('SELECT * FROM periods ORDER BY id DESC LIMIT 1').get();
+      if (next) db.prepare('UPDATE periods SET is_active = 1 WHERE id = ?').run(next.id);
+    }
+    db.exec('COMMIT');
+    res.json({ ok: true });
+  } catch (err) {
+    db.exec('ROLLBACK');
+    res.status(500).json({ error: 'Dönem silinemedi.' });
+  }
+});
+
 app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
+  const period = getPeriodById(req.query.periodId);
+  const pid = period ? period.id : -1;
   const stats = db
     .prepare(
       `SELECT
@@ -298,9 +395,10 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
         SUM(CASE WHEN dekont_received = 1 THEN 1 ELSE 0 END) AS dekont_count,
         COALESCE(SUM(expected_amount), 0) AS total_expected,
         COALESCE(SUM(entered_amount), 0) AS total_entered
-       FROM payments`
+       FROM payments
+       WHERE period_id = ?`
     )
-    .get();
+    .get(pid);
 
   const teacherCount = db.prepare('SELECT COUNT(*) AS cnt FROM teachers WHERE active = 1').get().cnt;
   const radgridCount = db.prepare('SELECT COUNT(*) AS cnt FROM students_radgrid').get().cnt;
@@ -309,10 +407,11 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
     stats,
     teacherCount,
     radgridCount,
-    periodTitle: getSetting('period_title', ''),
-    paymentFileName: getSetting('payment_file_name', ''),
-    paymentImportedAt: getSetting('payment_imported_at', ''),
-    radgridFileName: getSetting('radgrid_file_name', ''),
+    selectedPeriod: period,
+    periodTitle: period ? period.name : '',
+    paymentFileName: period ? period.payment_file_name : '',
+    paymentImportedAt: period ? period.created_at : '',
+    radgridFileName: period ? period.radgrid_file_name : getSetting('radgrid_file_name', ''),
     radgridImportedAt: getSetting('radgrid_imported_at', ''),
     publicBaseUrl: getSetting('public_base_url', ''),
     detectedBaseUrl: getBaseUrl(req),
@@ -331,7 +430,8 @@ app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req,
     return res.status(400).json({ error: 'Dosya seçilmedi.' });
   }
   try {
-    const result = importRadGridFile(req.file.path, req.file.originalname);
+    const periodId = req.body?.periodId ? Number(req.body.periodId) : null;
+    const result = importRadGridFile(req.file.path, req.file.originalname, { periodId });
     res.json({ ok: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Dosya işlenemedi.' });
@@ -344,7 +444,13 @@ app.post('/api/admin/upload-payment', requireAdmin, upload.single('file'), (req,
   }
   try {
     const preserveEntered = req.body?.preserveEntered === 'true' || req.body?.preserveEntered === '1';
-    const result = importPaymentFile(req.file.path, req.file.originalname, { preserveEntered });
+    const periodId = req.body?.periodId ? Number(req.body.periodId) : null;
+    const periodName = String(req.body?.periodName || '').trim();
+    const result = importPaymentFile(req.file.path, req.file.originalname, {
+      periodId,
+      periodName,
+      preserveEntered,
+    });
     res.json({ ok: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Ödeme dosyası işlenemedi.' });
@@ -353,6 +459,8 @@ app.post('/api/admin/upload-payment', requireAdmin, upload.single('file'), (req,
 
 app.get('/api/admin/teachers', requireAdmin, (req, res) => {
   const baseUrl = getBaseUrl(req);
+  const period = getPeriodById(req.query.periodId);
+  const pid = period ? period.id : -1;
   const teachers = db
     .prepare(
       `SELECT t.*,
@@ -361,11 +469,11 @@ app.get('/api/admin/teachers', requireAdmin, (req, res) => {
         COALESCE(SUM(p.expected_amount), 0) AS total_expected,
         COALESCE(SUM(p.entered_amount), 0) AS total_entered
        FROM teachers t
-       LEFT JOIN payments p ON p.teacher_id = t.id
+       LEFT JOIN payments p ON p.teacher_id = t.id AND p.period_id = ?
        GROUP BY t.id
        ORDER BY t.name COLLATE NOCASE ASC`
     )
-    .all()
+    .all(pid)
     .map((t) => ({
       ...t,
       qr_url: `${baseUrl}/t/${t.qr_token}`,
@@ -437,15 +545,18 @@ app.get('/api/admin/payments', requireAdmin, (req, res) => {
   const search = String(req.query.search || '').trim().toLocaleLowerCase('tr-TR');
   const teacherId = req.query.teacherId ? String(req.query.teacherId) : '';
   const status = String(req.query.status || 'all');
+  const period = getPeriodById(req.query.periodId);
+  const pid = period ? period.id : -1;
 
   let rows = db
     .prepare(
       `SELECT p.*, t.name AS teacher_name
        FROM payments p
        LEFT JOIN teachers t ON t.id = p.teacher_id
+       WHERE p.period_id = ?
        ORDER BY p.sira_no ASC, p.id ASC`
     )
-    .all();
+    .all(pid);
 
   if (teacherId === 'unmatched') {
     rows = rows.filter((r) => !r.teacher_id);
@@ -514,6 +625,8 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
 
 app.get('/api/admin/reports', requireAdmin, (req, res) => {
   const baseUrl = getBaseUrl(req);
+  const period = getPeriodById(req.query.periodId);
+  const pid = period ? period.id : -1;
   const overallRow = db
     .prepare(
       `SELECT
@@ -526,9 +639,10 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         SUM(CASE WHEN teacher_id IS NULL THEN 1 ELSE 0 END) AS unmatched_count,
         COALESCE(SUM(expected_amount), 0) AS total_expected,
         COALESCE(SUM(entered_amount), 0) AS total_entered
-       FROM payments`
+       FROM payments
+       WHERE period_id = ?`
     )
-    .get();
+    .get(pid);
 
   const totalStudents = Number(overallRow.total_students || 0);
   const enteredCount = Number(overallRow.entered_count || 0);
@@ -546,12 +660,12 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         COALESCE(SUM(p.entered_amount), 0) AS total_entered,
         MAX(p.updated_at) AS last_activity
        FROM teachers t
-       LEFT JOIN payments p ON p.teacher_id = t.id
+       LEFT JOIN payments p ON p.teacher_id = t.id AND p.period_id = ?
        GROUP BY t.id
        HAVING total_students > 0
        ORDER BY entered_count ASC, pending_count DESC, t.name COLLATE NOCASE ASC`
     )
-    .all()
+    .all(pid)
     .map((t) => {
       const tot = Number(t.total_students || 0);
       const ent = Number(t.entered_count || 0);
@@ -577,12 +691,12 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         COALESCE(SUM(p.expected_amount), 0) AS pending_expected
        FROM payments p
        LEFT JOIN teachers t ON t.id = p.teacher_id
-       WHERE p.entered_amount IS NULL
+       WHERE p.period_id = ? AND p.entered_amount IS NULL
        GROUP BY p.normalized_business, p.teacher_id
        ORDER BY pending_students DESC, pending_expected DESC
        LIMIT 30`
     )
-    .all();
+    .all(pid);
 
   const diffPayments = db
     .prepare(
@@ -592,11 +706,11 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         COALESCE(t.name, 'Atanmamış') AS teacher_name
        FROM payments p
        LEFT JOIN teachers t ON t.id = p.teacher_id
-       WHERE p.entered_amount IS NOT NULL AND ABS(p.entered_amount - p.expected_amount) >= 0.01
+       WHERE p.period_id = ? AND p.entered_amount IS NOT NULL AND ABS(p.entered_amount - p.expected_amount) >= 0.01
        ORDER BY ABS(p.entered_amount - p.expected_amount) DESC
        LIMIT 50`
     )
-    .all();
+    .all(pid);
 
   const recentUpdates = db
     .prepare(
@@ -606,11 +720,11 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         COALESCE(t.name, 'Yönetici') AS teacher_name
        FROM payments p
        LEFT JOIN teachers t ON t.id = p.updated_by_teacher_id
-       WHERE p.updated_at IS NOT NULL
+       WHERE p.period_id = ? AND p.updated_at IS NOT NULL
        ORDER BY p.updated_at DESC
        LIMIT 15`
     )
-    .all();
+    .all(pid);
 
   res.json({
     overall: { ...overallRow, completion_rate: completionRate },
@@ -624,8 +738,9 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
 
 app.get('/api/admin/export', requireAdmin, (req, res) => {
   const mode = req.query.mode === 'entered_or_expected' ? 'entered_or_expected' : 'entered_or_zero';
+  const periodId = req.query.periodId ? Number(req.query.periodId) : null;
   try {
-    const { buffer, downloadName } = exportUpdatedPaymentExcel({ mode });
+    const { buffer, downloadName } = exportUpdatedPaymentExcel({ periodId, mode });
     res.setHeader('Content-Type', 'application/vnd.ms-excel');
     res.setHeader(
       'Content-Disposition',
