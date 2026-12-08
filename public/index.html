@@ -801,13 +801,13 @@
     async function savePayment({ entered_amount, dekont_received, teacher_note }) {
       if (!activeStudent) return;
       try {
-        await apiFetch(`/api/teacher/payment/${activeStudent.id}`, {
+        const res = await apiFetch(`/api/teacher/payment/${activeStudent.id}`, {
           method: 'POST',
           body: JSON.stringify({ entered_amount, dekont_received, teacher_note }),
         });
         closeSheet();
         await loadDashboard();
-        showToast('Kayıt güncellendi.');
+        showToast(res.capped ? 'Girilen tutar maksimum ödenecek tutara eşitlendi.' : 'Kayıt güncellendi.');
       } catch (err) {
         showToast(err.message);
       }

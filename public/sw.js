@@ -1,4 +1,4 @@
-const CACHE_NAME = 'isletme-odeme-v4';
+const CACHE_NAME = 'isletme-odeme-v5';
 const STATIC_ASSETS = ['/', '/styles.css', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

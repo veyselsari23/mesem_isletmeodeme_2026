@@ -248,6 +248,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   }
 
   let enteredAmount = req.body?.entered_amount;
+  let capped = false;
   if (enteredAmount === '' || enteredAmount === null || enteredAmount === undefined) {
     enteredAmount = null;
   } else {
@@ -256,6 +257,11 @@ app.post('/api/teacher/payment/:id', (req, res) => {
       return res.status(400).json({ error: 'Geçerli bir tutar giriniz.' });
     }
     enteredAmount = Math.round(enteredAmount * 100) / 100;
+    const maxAllowed = Math.round(Number(payment.expected_amount || 0) * 100) / 100;
+    if (enteredAmount > maxAllowed) {
+      enteredAmount = maxAllowed;
+      capped = true;
+    }
   }
 
   const dekontReceived = req.body?.dekont_received ? 1 : 0;
@@ -270,7 +276,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   ).run(enteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
 
   const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
-  res.json({ ok: true, payment: updated });
+  res.json({ ok: true, payment: updated, capped });
 });
 
 // ==================== ADMIN ROUTES ====================
@@ -649,10 +655,14 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
   }
 
   if (req.body?.entered_amount !== undefined) {
-    const val =
+    let val =
       req.body.entered_amount === null || req.body.entered_amount === ''
         ? null
         : Math.round(Number(req.body.entered_amount) * 100) / 100;
+    if (val !== null) {
+      const maxAllowed = Math.round(Number(payment.expected_amount || 0) * 100) / 100;
+      if (val > maxAllowed) val = maxAllowed;
+    }
     db.prepare('UPDATE payments SET entered_amount = ?, updated_at = ? WHERE id = ?').run(
       val,
       new Date().toISOString(),
