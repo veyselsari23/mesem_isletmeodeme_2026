@@ -508,6 +508,116 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
   res.json({ ok: true, payment: updated });
 });
 
+app.get('/api/admin/reports', requireAdmin, (req, res) => {
+  const baseUrl = getBaseUrl(req);
+  const overallRow = db
+    .prepare(
+      `SELECT
+        COUNT(*) AS total_students,
+        SUM(CASE WHEN entered_amount IS NOT NULL THEN 1 ELSE 0 END) AS entered_count,
+        SUM(CASE WHEN entered_amount IS NULL THEN 1 ELSE 0 END) AS pending_count,
+        SUM(CASE WHEN entered_amount IS NOT NULL AND ABS(entered_amount - expected_amount) < 0.01 THEN 1 ELSE 0 END) AS exact_match_count,
+        SUM(CASE WHEN entered_amount IS NOT NULL AND ABS(entered_amount - expected_amount) >= 0.01 THEN 1 ELSE 0 END) AS diff_count,
+        SUM(CASE WHEN dekont_received = 1 THEN 1 ELSE 0 END) AS dekont_count,
+        SUM(CASE WHEN teacher_id IS NULL THEN 1 ELSE 0 END) AS unmatched_count,
+        COALESCE(SUM(expected_amount), 0) AS total_expected,
+        COALESCE(SUM(entered_amount), 0) AS total_entered
+       FROM payments`
+    )
+    .get();
+
+  const totalStudents = Number(overallRow.total_students || 0);
+  const enteredCount = Number(overallRow.entered_count || 0);
+  const completionRate = totalStudents > 0 ? Math.round((enteredCount / totalStudents) * 1000) / 10 : 0;
+
+  const teacherRows = db
+    .prepare(
+      `SELECT
+        t.id, t.name, t.qr_token, t.active,
+        COUNT(p.id) AS total_students,
+        SUM(CASE WHEN p.entered_amount IS NOT NULL THEN 1 ELSE 0 END) AS entered_count,
+        SUM(CASE WHEN p.entered_amount IS NULL THEN 1 ELSE 0 END) AS pending_count,
+        SUM(CASE WHEN p.dekont_received = 1 THEN 1 ELSE 0 END) AS dekont_count,
+        COALESCE(SUM(p.expected_amount), 0) AS total_expected,
+        COALESCE(SUM(p.entered_amount), 0) AS total_entered,
+        MAX(p.updated_at) AS last_activity
+       FROM teachers t
+       LEFT JOIN payments p ON p.teacher_id = t.id
+       GROUP BY t.id
+       HAVING total_students > 0
+       ORDER BY entered_count ASC, pending_count DESC, t.name COLLATE NOCASE ASC`
+    )
+    .all()
+    .map((t) => {
+      const tot = Number(t.total_students || 0);
+      const ent = Number(t.entered_count || 0);
+      return {
+        ...t,
+        qr_url: `${baseUrl}/t/${t.qr_token}`,
+        completion_rate: tot > 0 ? Math.round((ent / tot) * 1000) / 10 : 0,
+      };
+    });
+
+  const teacherParticipation = {
+    zero_entered: teacherRows.filter((t) => t.entered_count === 0).length,
+    partial: teacherRows.filter((t) => t.entered_count > 0 && t.entered_count < t.total_students).length,
+    completed: teacherRows.filter((t) => t.entered_count === t.total_students && t.total_students > 0).length,
+  };
+
+  const pendingBusinesses = db
+    .prepare(
+      `SELECT
+        p.business_name,
+        COALESCE(t.name, 'Atanmamış') AS teacher_name,
+        COUNT(p.id) AS pending_students,
+        COALESCE(SUM(p.expected_amount), 0) AS pending_expected
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.teacher_id
+       WHERE p.entered_amount IS NULL
+       GROUP BY p.normalized_business, p.teacher_id
+       ORDER BY pending_students DESC, pending_expected DESC
+       LIMIT 30`
+    )
+    .all();
+
+  const diffPayments = db
+    .prepare(
+      `SELECT
+        p.id, p.student_name, p.business_name, p.expected_amount, p.entered_amount,
+        p.dekont_received, p.teacher_note, p.updated_at,
+        COALESCE(t.name, 'Atanmamış') AS teacher_name
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.teacher_id
+       WHERE p.entered_amount IS NOT NULL AND ABS(p.entered_amount - p.expected_amount) >= 0.01
+       ORDER BY ABS(p.entered_amount - p.expected_amount) DESC
+       LIMIT 50`
+    )
+    .all();
+
+  const recentUpdates = db
+    .prepare(
+      `SELECT
+        p.student_name, p.business_name, p.expected_amount, p.entered_amount,
+        p.dekont_received, p.updated_at,
+        COALESCE(t.name, 'Yönetici') AS teacher_name
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.updated_by_teacher_id
+       WHERE p.updated_at IS NOT NULL
+       ORDER BY p.updated_at DESC
+       LIMIT 15`
+    )
+    .all();
+
+  res.json({
+    overall: { ...overallRow, completion_rate: completionRate },
+    teacherParticipation,
+    teachers: teacherRows,
+    pendingBusinesses,
+    diffPayments,
+    recentUpdates,
+  });
+});
+
 app.get('/api/admin/export', requireAdmin, (req, res) => {
   const mode = req.query.mode === 'entered_or_expected' ? 'entered_or_expected' : 'entered_or_zero';
   try {

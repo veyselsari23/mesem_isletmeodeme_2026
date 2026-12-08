@@ -197,6 +197,101 @@
       .qr-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
       .qr-card { break-inside: avoid; box-shadow: none; border: 1px solid #cbd5e1; }
     }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .chart-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chart-card h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .donut-svg {
+      width: 132px;
+      height: 132px;
+      flex-shrink: 0;
+    }
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-width: 140px;
+      font-size: 13px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .money-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .money-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .alert-panel {
+      border-left: 4px solid var(--danger);
+      margin-bottom: 20px;
+    }
+    .non-filler-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .non-filler-item {
+      border: 1px solid #fecaca;
+      background: #fff5f5;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
   </style>
 </head>
 <body>
@@ -232,6 +327,7 @@
     <div class="admin-container">
       <div class="tabs no-print">
         <button class="tab-btn active" data-tab="overview" type="button">Dosya Yükle &amp; İndir</button>
+        <button class="tab-btn" data-tab="reports" type="button">Raporlar &amp; Grafikler</button>
         <button class="tab-btn" data-tab="payments" type="button">Öğrenci Ödeme Listesi</button>
         <button class="tab-btn" data-tab="teachers" type="button">Öğretmenler &amp; QR Anahtarları</button>
         <button class="tab-btn" data-tab="settings" type="button">Ayarlar</button>
@@ -308,6 +404,133 @@
             <a href="/api/admin/export?mode=entered_or_expected" class="btn btn-outline">
               ↓ Girilmeyenleri Liste Tutarıyla Koru &amp; İndir
             </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Reports & Charts -->
+      <section id="tab-reports" class="hidden">
+        <div class="toolbar no-print" style="justify-content: space-between;">
+          <div style="font-size:14px; color:var(--muted);">Öğretmen girişleri, bekleyenler ve tutar analizleri</div>
+          <div style="display:flex; gap:8px;">
+            <button id="refreshReportsBtn" type="button" class="btn btn-sm btn-outline">↻ Yenile</button>
+            <button onclick="window.print()" type="button" class="btn btn-sm btn-outline">🖨 Raporu Yazdır</button>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <h3>Öğrenci Ödeme Durumu</h3>
+            <div class="donut-wrap" id="stuDonutWrap"></div>
+          </div>
+
+          <div class="card chart-card">
+            <h3>Öğretmen Katılım Durumu</h3>
+            <div class="donut-wrap" id="teacherDonutWrap"></div>
+          </div>
+
+          <div class="card chart-card">
+            <h3>Tutar Karşılaştırması</h3>
+            <div id="moneyBarsWrap" style="display:flex; flex-direction:column; gap:12px;"></div>
+          </div>
+        </div>
+
+        <!-- Hiç Doldurmayan Öğretmenler -->
+        <div id="nonFillersPanel" class="card panel alert-panel hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="color:var(--danger); margin:0;">Hiç Giriş Yapmayan Öğretmenler (<span id="nonFillerCount">0</span>)</h3>
+              <p class="desc" style="margin:4px 0 0;">Henüz hiçbir öğrencisi için ödeme tutarı girmemiş öğretmenler.</p>
+            </div>
+          </div>
+          <div id="nonFillerGrid" class="non-filler-grid"></div>
+        </div>
+
+        <!-- Öğretmen Bazlı İlerleme -->
+        <div class="card panel" style="margin-bottom: 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">Öğretmen Bazlı İlerleme</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+              <input id="repTeacherSearch" class="input" type="search" placeholder="Öğretmen ara..." style="min-height:36px; width:190px;" />
+              <select id="repTeacherFilter" class="select" style="min-height:36px; width:190px;">
+                <option value="all">Tümü</option>
+                <option value="zero">Hiç Doldurmayanlar</option>
+                <option value="partial">Eksik Kalanlar</option>
+                <option value="done">Tamamlayanlar</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap" style="box-shadow:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Öğretmen</th>
+                  <th>İlerleme</th>
+                  <th>Bekleyen</th>
+                  <th>Dekont</th>
+                  <th>Beklenen</th>
+                  <th>İşlenen</th>
+                  <th>Son İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="repTeacherTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card panel">
+            <h3>Farklı / Eksik Tutar Girilenler</h3>
+            <p class="desc">Listedeki tutardan farklı girilen öğrenci ödemeleri.</p>
+            <div class="table-wrap" style="box-shadow:none; max-height:360px; overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Öğrenci / İşletme</th>
+                    <th>Öğretmen</th>
+                    <th>Beklenen</th>
+                    <th>Girilen</th>
+                  </tr>
+                </thead>
+                <tbody id="repDiffTbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h3>En Çok Bekleyen İşletmeler</h3>
+            <p class="desc">Henüz tutar girilmemiş öğrencisi bulunan işletmeler.</p>
+            <div class="table-wrap" style="box-shadow:none; max-height:360px; overflow-y:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>İşletme</th>
+                    <th>Öğretmen</th>
+                    <th>Bekleyen</th>
+                    <th>Tutar</th>
+                  </tr>
+                </thead>
+                <tbody id="repPendingBizTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h3>Son Yapılan Girişler</h3>
+          <div class="table-wrap" style="box-shadow:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zaman</th>
+                  <th>Öğretmen</th>
+                  <th>Öğrenci</th>
+                  <th>İşletme</th>
+                  <th>Girilen Tutar</th>
+                </tr>
+              </thead>
+              <tbody id="repRecentTbody"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -455,7 +678,7 @@
     }
 
     async function refreshAll() {
-      await Promise.all([loadDashboard(), loadTeachers()]);
+      await Promise.all([loadDashboard(), loadTeachers(), loadReports()]);
       await loadPayments();
     }
 
@@ -650,11 +873,251 @@
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        ['overview', 'payments', 'teachers', 'settings'].forEach((id) => {
+        ['overview', 'reports', 'payments', 'teachers', 'settings'].forEach((id) => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
         });
+        if (tab === 'reports') loadReports();
       });
     });
+
+    let lastReportData = null;
+
+    function buildDonutSvg(segments, centerTop, centerSub) {
+      const total = segments.reduce((s, x) => s + x.value, 0);
+      const r = 48;
+      const c = 2 * Math.PI * r;
+      let offset = 0;
+
+      const circles = total > 0
+        ? segments
+            .filter((s) => s.value > 0)
+            .map((s) => {
+              const len = (s.value / total) * c;
+              const dash = `${len} ${c - len}`;
+              const el = `<circle cx="66" cy="66" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 66 66)" />`;
+              offset += len;
+              return el;
+            })
+            .join('')
+        : `<circle cx="66" cy="66" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18" />`;
+
+      return `
+        <svg class="donut-svg" viewBox="0 0 132 132">
+          <circle cx="66" cy="66" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="18" />
+          ${circles}
+          <text x="66" y="64" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">${escapeHtml(centerTop)}</text>
+          <text x="66" y="81" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">${escapeHtml(centerSub)}</text>
+        </svg>
+      `;
+    }
+
+    async function loadReports() {
+      const data = await api('/api/admin/reports');
+      lastReportData = data;
+      const o = data.overall;
+
+      // 1. Student Donut
+      const stuSegs = [
+        { label: 'Tam Tutar İşlenen', value: Number(o.exact_match_count || 0), color: '#16a34a' },
+        { label: 'Farklı Tutar İşlenen', value: Number(o.diff_count || 0), color: '#d97706' },
+        { label: 'Bekleyen (Boş)', value: Number(o.pending_count || 0), color: '#cbd5e1' },
+      ];
+      document.getElementById('stuDonutWrap').innerHTML = `
+        ${buildDonutSvg(stuSegs, `%${o.completion_rate}`, 'Tamamlandı')}
+        <div class="legend-list">
+          ${stuSegs
+            .map(
+              (s) => `
+            <div class="legend-item">
+              <span class="legend-left"><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>
+              <strong>${s.value}</strong>
+            </div>`
+            )
+            .join('')}
+        </div>
+      `;
+
+      // 2. Teacher Participation Donut
+      const tp = data.teacherParticipation;
+      const tTotal = tp.zero_entered + tp.partial + tp.completed;
+      const tActive = tp.partial + tp.completed;
+      const tRate = tTotal > 0 ? Math.round((tActive / tTotal) * 100) : 0;
+      const tSegs = [
+        { label: 'Tamamlayan', value: tp.completed, color: '#16a34a' },
+        { label: 'Kısmen Dolduran', value: tp.partial, color: '#0f4c81' },
+        { label: 'Hiç Doldurmayan', value: tp.zero_entered, color: '#dc2626' },
+      ];
+      document.getElementById('teacherDonutWrap').innerHTML = `
+        ${buildDonutSvg(tSegs, `${tActive}/${tTotal}`, `%${tRate} Katılım`)}
+        <div class="legend-list">
+          ${tSegs
+            .map(
+              (s) => `
+            <div class="legend-item">
+              <span class="legend-left"><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>
+              <strong>${s.value}</strong>
+            </div>`
+            )
+            .join('')}
+        </div>
+      `;
+
+      // 3. Money comparison bars
+      const exp = Number(o.total_expected || 0);
+      const ent = Number(o.total_entered || 0);
+      const rem = Math.max(0, exp - ent);
+      const entPct = exp > 0 ? Math.min(100, Math.round((ent / exp) * 1000) / 10) : 0;
+      const remPct = exp > 0 ? Math.max(0, Math.round((rem / exp) * 1000) / 10) : 0;
+
+      document.getElementById('moneyBarsWrap').innerHTML = `
+        <div class="money-bar-row">
+          <div class="money-bar-head"><span>Toplam Beklenen</span><strong>${fmtMoney(exp)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%; background:#94a3b8;"></div></div>
+        </div>
+        <div class="money-bar-row">
+          <div class="money-bar-head"><span>İşlenen Tutar (%${entPct})</span><strong style="color:var(--success);">${fmtMoney(ent)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${entPct}%; background:#16a34a;"></div></div>
+        </div>
+        <div class="money-bar-row">
+          <div class="money-bar-head"><span>Kalan Fark (%${remPct})</span><strong style="color:var(--warning);">${fmtMoney(rem)}</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${remPct}%; background:#d97706;"></div></div>
+        </div>
+      `;
+
+      // 4. Non-fillers
+      const nonFillers = data.teachers.filter((t) => t.entered_count === 0);
+      const nfPanel = document.getElementById('nonFillersPanel');
+      const nfGrid = document.getElementById('nonFillerGrid');
+      document.getElementById('nonFillerCount').textContent = nonFillers.length;
+      if (nonFillers.length > 0) {
+        nfPanel.classList.remove('hidden');
+        nfGrid.innerHTML = '';
+        for (const t of nonFillers) {
+          const item = document.createElement('div');
+          item.className = 'non-filler-item';
+          item.innerHTML = `
+            <div style="font-weight:700; font-size:14px;">${escapeHtml(t.name)}</div>
+            <div style="font-size:12.5px; color:var(--muted);">${t.total_students} öğrenci bekliyor • ${fmtMoney(t.total_expected)}</div>
+            <div class="no-print" style="display:flex; gap:6px; margin-top:4px;">
+              <button type="button" class="btn btn-sm btn-outline" data-copy>QR Linki Kopyala</button>
+              <button type="button" class="btn btn-sm btn-outline" data-filter>Listeyi Gör</button>
+            </div>
+          `;
+          item.querySelector('[data-copy]').addEventListener('click', () => {
+            navigator.clipboard?.writeText(t.qr_url);
+            showToast(`${t.name} QR linki kopyalandı.`);
+          });
+          item.querySelector('[data-filter]').addEventListener('click', () => {
+            document.getElementById('payTeacherFilter').value = String(t.id);
+            document.getElementById('payStatusFilter').value = 'pending';
+            document.querySelector('[data-tab="payments"]').click();
+            loadPayments();
+          });
+          nfGrid.appendChild(item);
+        }
+      } else {
+        nfPanel.classList.add('hidden');
+      }
+
+      renderReportTeachers();
+
+      // 5. Diff payments
+      const diffTbody = document.getElementById('repDiffTbody');
+      diffTbody.innerHTML = data.diffPayments.length
+        ? data.diffPayments
+            .map(
+              (p) => `
+            <tr>
+              <td><div style="font-weight:600;">${escapeHtml(p.student_name)}</div><div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.business_name)}</div></td>
+              <td style="font-size:12.5px;">${escapeHtml(p.teacher_name)}</td>
+              <td style="white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
+              <td style="white-space:nowrap; font-weight:700; color:var(--warning);">${fmtMoney(p.entered_amount)}</td>
+            </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Farklı tutar girilen kayıt yok.</td></tr>';
+
+      // 6. Pending businesses
+      const pbTbody = document.getElementById('repPendingBizTbody');
+      pbTbody.innerHTML = data.pendingBusinesses.length
+        ? data.pendingBusinesses
+            .map(
+              (b) => `
+            <tr>
+              <td style="font-weight:600;">${escapeHtml(b.business_name)}</td>
+              <td style="font-size:12.5px;">${escapeHtml(b.teacher_name)}</td>
+              <td><span class="badge badge-warning">${b.pending_students}</span></td>
+              <td style="white-space:nowrap;">${fmtMoney(b.pending_expected)}</td>
+            </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Bekleyen işletme yok.</td></tr>';
+
+      // 7. Recent updates
+      const recTbody = document.getElementById('repRecentTbody');
+      recTbody.innerHTML = data.recentUpdates.length
+        ? data.recentUpdates
+            .map(
+              (r) => `
+            <tr>
+              <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${new Date(r.updated_at).toLocaleString('tr-TR')}</td>
+              <td>${escapeHtml(r.teacher_name)}</td>
+              <td style="font-weight:600;">${escapeHtml(r.student_name)}</td>
+              <td>${escapeHtml(r.business_name)}</td>
+              <td style="font-weight:700; color:var(--success); white-space:nowrap;">${fmtMoney(r.entered_amount)}</td>
+            </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:18px;">Henüz giriş yapılmadı.</td></tr>';
+    }
+
+    function renderReportTeachers() {
+      if (!lastReportData) return;
+      const q = document.getElementById('repTeacherSearch').value.trim().toLocaleLowerCase('tr-TR');
+      const f = document.getElementById('repTeacherFilter').value;
+      const tbody = document.getElementById('repTeacherTbody');
+
+      const rows = lastReportData.teachers.filter((t) => {
+        if (q && !t.name.toLocaleLowerCase('tr-TR').includes(q)) return false;
+        if (f === 'zero') return t.entered_count === 0;
+        if (f === 'partial') return t.entered_count > 0 && t.entered_count < t.total_students;
+        if (f === 'done') return t.entered_count === t.total_students;
+        return true;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:18px;">Kayıt yok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map((t) => {
+          const color = t.entered_count === 0 ? '#dc2626' : t.entered_count === t.total_students ? '#16a34a' : '#0f4c81';
+          const lastStr = t.last_activity ? new Date(t.last_activity).toLocaleString('tr-TR') : '-';
+          return `
+            <tr>
+              <td style="font-weight:600;">${escapeHtml(t.name)}</td>
+              <td style="min-width:170px;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                  <span>${t.entered_count} / ${t.total_students}</span>
+                  <strong>%${t.completion_rate}</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${t.completion_rate}%; background:${color};"></div></div>
+              </td>
+              <td>${t.pending_count > 0 ? `<span class="badge badge-warning">${t.pending_count}</span>` : '<span class="badge badge-success">0</span>'}</td>
+              <td>${t.dekont_count || 0}</td>
+              <td style="white-space:nowrap;">${fmtMoney(t.total_expected)}</td>
+              <td style="white-space:nowrap; font-weight:700; color:var(--success);">${fmtMoney(t.total_entered)}</td>
+              <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${lastStr}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    document.getElementById('refreshReportsBtn').addEventListener('click', loadReports);
+    document.getElementById('repTeacherSearch').addEventListener('input', renderReportTeachers);
+    document.getElementById('repTeacherFilter').addEventListener('change', renderReportTeachers);
 
     // Login / Logout
     document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
