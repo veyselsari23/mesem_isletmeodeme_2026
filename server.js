@@ -279,6 +279,37 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   res.json({ ok: true, payment: updated, capped });
 });
 
+app.post('/api/teacher/business-complete', (req, res) => {
+  if (!isDataEntryOpen()) {
+    return res.status(403).json({
+      systemClosed: true,
+      error: 'Sistem veri girişine kapatılmıştır. Kayıt işlemi yapılamaz.',
+    });
+  }
+  const teacher = getTeacherFromRequest(req);
+  if (!teacher) {
+    return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  }
+  const normalizedBusiness = String(req.body?.normalized_business || '').trim();
+  const period = getPeriodById(req.body?.periodId);
+  if (!normalizedBusiness || !period) {
+    return res.status(400).json({ error: 'Geçersiz işletme veya dönem.' });
+  }
+  const now = new Date().toISOString();
+  const info = db
+    .prepare(
+      `UPDATE payments
+       SET entered_amount = expected_amount,
+           dekont_received = 1,
+           updated_at = ?,
+           updated_by_teacher_id = ?
+       WHERE teacher_id = ? AND period_id = ? AND normalized_business = ? AND entered_amount IS NULL`
+    )
+    .run(now, teacher.id, teacher.id, period.id, normalizedBusiness);
+
+  res.json({ ok: true, updatedCount: info.changes });
+});
+
 // ==================== ADMIN ROUTES ====================
 
 app.get('/admin', (_req, res) => {
