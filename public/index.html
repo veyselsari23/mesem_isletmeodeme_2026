@@ -824,7 +824,7 @@
         });
         closeSheet();
         await loadDashboard();
-        showToast(res.capped ? 'Girilen tutar maksimum ödenecek tutara eşitlendi.' : 'Kayıt güncellendi.');
+        showToast(res.capped ? 'Girilen tutar maksimum ödenecek tutara eşitlendi.' : 'İşlem kaydedildi.');
       } catch (err) {
         showToast(err.message);
       }
@@ -832,11 +832,7 @@
 
     document.getElementById('quickFullBtn').addEventListener('click', () => {
       if (!activeStudent) return;
-      savePayment({
-        entered_amount: Number(activeStudent.expected_amount || 0),
-        dekont_received: true,
-        teacher_note: document.getElementById('sheetNoteInput').value,
-      });
+      document.getElementById('sheetAmountInput').value = String(activeStudent.expected_amount || 0).replace('.', ',');
     });
 
     document.getElementById('sheetSaveBtn').addEventListener('click', () => {
