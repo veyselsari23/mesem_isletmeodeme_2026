@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "İşletme Öğrenci Ödeme Takip Sistemi",
   "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
