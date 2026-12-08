@@ -336,8 +336,7 @@
           <span id="selectedPeriodStatus" class="badge badge-neutral"></span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <span id="dataEntryBadge" class="badge badge-success">Veri Girişi: Açık</span>
-          <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-danger-outline">Veri Girişini Kapat</button>
+          <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success">🟢 Veri Girişi: AÇIK</button>
           <button id="activateSelectedPeriodBtn" type="button" class="btn btn-sm btn-outline hidden">✓ Öğretmenler İçin Aktif Yap</button>
           <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success">↓ Bu Ayı İndir (.xls)</a>
         </div>
@@ -1346,29 +1345,36 @@
 
     function renderDataEntryState(isOpen) {
       currentDataEntryOpen = isOpen;
-      const badge = document.getElementById('dataEntryBadge');
       const btn = document.getElementById('dataEntryToggleBtn');
       if (isOpen) {
-        badge.textContent = '🟢 Veri Girişi: AÇIK';
-        badge.className = 'badge badge-success';
-        btn.textContent = 'Veri Girişini Kapat';
-        btn.className = 'btn btn-sm btn-danger-outline';
+        btn.textContent = '🟢 Veri Girişi: AÇIK (Kapat)';
+        btn.style.background = '#15803d';
+        btn.style.color = '#fff';
+        btn.style.borderColor = '#15803d';
       } else {
-        badge.textContent = '🔴 Veri Girişi: KAPALI';
-        badge.className = 'badge badge-danger';
-        btn.textContent = 'Veri Girişini Aç';
-        btn.className = 'btn btn-sm btn-success';
+        btn.textContent = '🔴 Veri Girişi: KAPALI (Aç)';
+        btn.style.background = '#b91c1c';
+        btn.style.color = '#fff';
+        btn.style.borderColor = '#b91c1c';
       }
     }
 
     document.getElementById('dataEntryToggleBtn').addEventListener('click', async () => {
       const next = !currentDataEntryOpen;
-      const res = await api('/api/admin/settings', {
-        method: 'POST',
-        body: JSON.stringify({ dataEntryOpen: next }),
-      });
-      renderDataEntryState(Boolean(res.dataEntryOpen));
-      showToast(res.dataEntryOpen ? 'Öğretmen veri girişi AÇILDI.' : 'Öğretmen veri girişi KAPATILDI.');
+      try {
+        const res = await api('/api/admin/settings', {
+          method: 'POST',
+          body: JSON.stringify({ dataEntryOpen: next }),
+        });
+        if (typeof res.dataEntryOpen !== 'boolean') {
+          showToast('Sunucu güncel değil; lütfen node server.js işlemini yeniden başlatın.');
+          return;
+        }
+        renderDataEntryState(res.dataEntryOpen);
+        showToast(res.dataEntryOpen ? 'Öğretmen veri girişi AÇILDI.' : 'Öğretmen veri girişi KAPATILDI.');
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
     // Period switcher & combined creation
