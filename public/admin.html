@@ -498,17 +498,6 @@
           </div>
         </div>
 
-        <!-- Hiç Doldurmayan Öğretmenler -->
-        <div id="nonFillersPanel" class="card panel alert-panel hidden">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div>
-              <h3 style="color:var(--danger); margin:0;">Hiç Giriş Yapmayan Öğretmenler (<span id="nonFillerCount">0</span>)</h3>
-              <p class="desc" style="margin:4px 0 0;">Henüz hiçbir öğrencisi için ödeme tutarı girmemiş öğretmenler.</p>
-            </div>
-          </div>
-          <div id="nonFillerGrid" class="non-filler-grid"></div>
-        </div>
-
         <!-- Öğretmen Bazlı İlerleme -->
         <div class="card panel" style="margin-bottom: 20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
@@ -1220,41 +1209,6 @@
           <div class="bar-track"><div class="bar-fill" style="width:${remPct}%; background:#d97706;"></div></div>
         </div>
       `;
-
-      // 4. Non-fillers
-      const nonFillers = data.teachers.filter((t) => t.entered_count === 0);
-      const nfPanel = document.getElementById('nonFillersPanel');
-      const nfGrid = document.getElementById('nonFillerGrid');
-      document.getElementById('nonFillerCount').textContent = nonFillers.length;
-      if (nonFillers.length > 0) {
-        nfPanel.classList.remove('hidden');
-        nfGrid.innerHTML = '';
-        for (const t of nonFillers) {
-          const item = document.createElement('div');
-          item.className = 'non-filler-item';
-          item.innerHTML = `
-            <div style="font-weight:700; font-size:14px;">${escapeHtml(t.name)}</div>
-            <div style="font-size:12.5px; color:var(--muted);">${t.total_students} öğrenci bekliyor • ${fmtMoney(t.total_expected)}</div>
-            <div class="no-print" style="display:flex; gap:6px; margin-top:4px;">
-              <button type="button" class="btn btn-sm btn-outline" data-copy>QR Linki Kopyala</button>
-              <button type="button" class="btn btn-sm btn-outline" data-filter>Listeyi Gör</button>
-            </div>
-          `;
-          item.querySelector('[data-copy]').addEventListener('click', () => {
-            navigator.clipboard?.writeText(t.qr_url);
-            showToast(`${t.name} QR linki kopyalandı.`);
-          });
-          item.querySelector('[data-filter]').addEventListener('click', () => {
-            document.getElementById('payTeacherFilter').value = String(t.id);
-            document.getElementById('payStatusFilter').value = 'pending';
-            document.querySelector('[data-tab="payments"]').click();
-            loadPayments();
-          });
-          nfGrid.appendChild(item);
-        }
-      } else {
-        nfPanel.classList.add('hidden');
-      }
 
       renderReportTeachers();
 
