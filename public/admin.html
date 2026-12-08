@@ -820,7 +820,9 @@
           <td style="white-space:nowrap; font-weight:700; color:var(--success);">${fmtMoney(p.total_entered)}</td>
           <td style="white-space:nowrap;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${!p.is_active ? '<button type="button" class="btn btn-sm btn-primary" data-activate>✓ Aktif Et</button>' : ''}
+              ${p.is_active
+                ? '<button type="button" class="btn btn-sm btn-success" disabled style="opacity:0.85; cursor:default;">✓ Aktif</button>'
+                : '<button type="button" class="btn btn-sm btn-primary" data-activate>✓ Aktif Et</button>'}
               <button type="button" class="btn btn-sm btn-outline" data-select>Görüntüle</button>
               <a href="/api/admin/export?mode=entered_or_zero&periodId=${p.id}" class="btn btn-sm btn-success">↓ İndir (.xls)</a>
               <button type="button" class="btn btn-sm btn-danger-outline" data-del>Sil</button>
