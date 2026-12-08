@@ -629,7 +629,6 @@
       const q = selectedPeriodId ? `?periodId=${selectedPeriodId}` : '';
       const data = await apiFetch(`/api/teacher/me${q}`);
       currentData = data;
-      selectedPeriodId = data.currentPeriodId;
       setStoredToken(data.teacher.qr_token);
 
       document.getElementById('systemClosedView').classList.add('hidden');

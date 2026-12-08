@@ -337,7 +337,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success">🟢 Veri Girişi: AÇIK</button>
-          <button id="activateSelectedPeriodBtn" type="button" class="btn btn-sm btn-outline hidden">✓ Öğretmenler İçin Aktif Yap</button>
+          <button id="activateSelectedPeriodBtn" type="button" class="btn btn-sm btn-primary hidden">✓ Seçili Listeyi Aktif Et</button>
           <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success">↓ Bu Ayı İndir (.xls)</a>
         </div>
       </div>
@@ -379,6 +379,27 @@
           </div>
         </div>
 
+        <!-- Kayıtlı Aylık Listeler -->
+        <div class="card panel" style="margin-bottom:20px;">
+          <h3>Kayıtlı Aylık Ödeme Listeleri</h3>
+          <p class="desc">Sistemde kayıtlı tüm listeler. İstediğiniz listeyi seçip <strong>✓ Aktif Et</strong> dediğinizde hem yönetim paneli hem de tüm öğretmenler o liste üzerinden çalışır.</p>
+          <div class="table-wrap" style="box-shadow:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dönem</th>
+                  <th>Durum</th>
+                  <th>Öğrenci / İşlenen</th>
+                  <th>Beklenen Toplam</th>
+                  <th>İşlenen Toplam</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="periodsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Yeni Ay Oluştur (2 Excel Birleştir) -->
         <div class="card panel" style="margin-bottom:20px; border-left: 4px solid var(--primary);">
           <h3>+ Yeni Ay / Dönem Oluştur (İki Excel'i Birleştir)</h3>
@@ -406,27 +427,6 @@
               <button type="submit" class="btn btn-primary">Birleştir &amp; Ayı Oluştur</button>
             </div>
           </form>
-        </div>
-
-        <!-- Kayıtlı Aylık Listeler -->
-        <div class="card panel" style="margin-bottom:20px;">
-          <h3>Kayıtlı Aylık Ödeme Listeleri</h3>
-          <p class="desc">Sistemde kayıtlı tüm aylar. İstediğiniz ayı görüntüleyebilir, aktif yapabilir veya işlenmiş Excel olarak indirebilirsiniz.</p>
-          <div class="table-wrap" style="box-shadow:none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Dönem</th>
-                  <th>Durum</th>
-                  <th>Öğrenci / İşlenen</th>
-                  <th>Beklenen Toplam</th>
-                  <th>İşlenen Toplam</th>
-                  <th>İşlemler</th>
-                </tr>
-              </thead>
-              <tbody id="periodsTbody"></tbody>
-            </table>
-          </div>
         </div>
 
         <div class="two-col">
@@ -808,19 +808,20 @@
       for (const p of allPeriods) {
         const tr = document.createElement('tr');
         const isSelected = p.id === selectedPeriodId;
+        if (p.is_active) tr.style.background = '#f0fdf4';
         tr.innerHTML = `
           <td>
             <div style="font-weight:700;">${escapeHtml(p.name)} ${isSelected ? '<span class="badge badge-info">Seçili</span>' : ''}</div>
             <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.payment_file_name || '')}</div>
           </td>
-          <td>${p.is_active ? '<span class="badge badge-success">Aktif (Öğretmenler)</span>' : '<span class="badge badge-neutral">Arşiv</span>'}</td>
+          <td>${p.is_active ? '<span class="badge badge-success">✓ Aktif Liste</span>' : '<span class="badge badge-neutral">Pasif / Arşiv</span>'}</td>
           <td>${p.entered_count || 0} / ${p.total_students || 0}</td>
           <td style="white-space:nowrap;">${fmtMoney(p.total_expected)}</td>
           <td style="white-space:nowrap; font-weight:700; color:var(--success);">${fmtMoney(p.total_entered)}</td>
           <td style="white-space:nowrap;">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${!p.is_active ? '<button type="button" class="btn btn-sm btn-primary" data-activate>✓ Aktif Et</button>' : ''}
               <button type="button" class="btn btn-sm btn-outline" data-select>Görüntüle</button>
-              ${!p.is_active ? '<button type="button" class="btn btn-sm btn-outline" data-activate>Aktif Yap</button>' : ''}
               <a href="/api/admin/export?mode=entered_or_zero&periodId=${p.id}" class="btn btn-sm btn-success">↓ İndir (.xls)</a>
               <button type="button" class="btn btn-sm btn-danger-outline" data-del>Sil</button>
             </div>
