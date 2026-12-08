@@ -487,7 +487,7 @@
           <button id="sheetSaveBtn" type="button" class="btn btn-primary">Kaydet</button>
           <button id="sheetCancelBtn" type="button" class="btn btn-outline">Kapat</button>
         </div>
-        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline btn-sm">Girilen Tutarı Temizle</button>
+        <button id="sheetClearBtn" type="button" class="btn btn-danger-outline hidden">✕ Ödemeyi İptal Et</button>
       </div>
     </div>
   </div>
@@ -796,6 +796,7 @@
         ? String(st.entered_amount).replace('.', ',')
         : '';
       document.getElementById('sheetNoteInput').value = st.teacher_note || '';
+      document.getElementById('sheetClearBtn').classList.toggle('hidden', !hasEntered);
 
       document.getElementById('sheetBackdrop').classList.remove('hidden');
     }
@@ -815,7 +816,7 @@
       return Number.isFinite(num) ? num : NaN;
     }
 
-    async function savePayment({ entered_amount, dekont_received, teacher_note }) {
+    async function savePayment({ entered_amount, dekont_received, teacher_note }, successMsg = 'İşlem kaydedildi.') {
       if (!activeStudent) return;
       try {
         const res = await apiFetch(`/api/teacher/payment/${activeStudent.id}`, {
@@ -824,7 +825,7 @@
         });
         closeSheet();
         await loadDashboard();
-        showToast(res.capped ? 'Girilen tutar maksimum ödenecek tutara eşitlendi.' : 'İşlem kaydedildi.');
+        showToast(res.capped ? 'Girilen tutar maksimum ödenecek tutara eşitlendi.' : successMsg);
       } catch (err) {
         showToast(err.message);
       }
@@ -850,11 +851,14 @@
     });
 
     document.getElementById('sheetClearBtn').addEventListener('click', () => {
-      savePayment({
-        entered_amount: null,
-        dekont_received: false,
-        teacher_note: '',
-      });
+      savePayment(
+        {
+          entered_amount: null,
+          dekont_received: false,
+          teacher_note: '',
+        },
+        'Ödeme iptal edildi.'
+      );
     });
 
     document.getElementById('sheetCancelBtn').addEventListener('click', closeSheet);
