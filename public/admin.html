@@ -606,6 +606,7 @@
             <option value="entered">İşlenenler</option>
             <option value="unmatched">Atanmamış</option>
           </select>
+          <button id="exportPaymentsPdfBtn" type="button" class="btn btn-primary">📄 Rapor / PDF Al</button>
         </div>
 
         <div class="table-wrap">
@@ -1086,6 +1087,8 @@
       document.getElementById('qrModal').classList.remove('hidden');
     }
 
+    let lastPaymentRows = [];
+
     async function loadPayments() {
       const search = document.getElementById('paySearch').value.trim();
       const teacherId = document.getElementById('payTeacherFilter').value;
@@ -1093,6 +1096,7 @@
       const params = new URLSearchParams({ search, teacherId, status });
       if (selectedPeriodId) params.set('periodId', String(selectedPeriodId));
       const data = await api(`/api/admin/payments?${params.toString()}`);
+      lastPaymentRows = data.payments || [];
 
       const tbody = document.getElementById('paymentsTbody');
       tbody.innerHTML = '';
@@ -1145,6 +1149,108 @@
         tbody.appendChild(tr);
       }
     }
+
+    document.getElementById('exportPaymentsPdfBtn').addEventListener('click', () => {
+      if (!lastPaymentRows.length) {
+        showToast('Raporlanacak kayıt yok.');
+        return;
+      }
+      const periodName = dashboardData?.periodTitle || 'Ödeme Listesi';
+      const teacherSel = document.getElementById('payTeacherFilter');
+      const teacherLabel = teacherSel.options[teacherSel.selectedIndex]?.text || 'Tüm Öğretmenler';
+      const statusSel = document.getElementById('payStatusFilter');
+      const statusLabel = statusSel.options[statusSel.selectedIndex]?.text || 'Tüm Durumlar';
+      const searchVal = document.getElementById('paySearch').value.trim();
+
+      let totalExp = 0;
+      let totalEnt = 0;
+      let entCount = 0;
+      for (const p of lastPaymentRows) {
+        totalExp += Number(p.expected_amount || 0);
+        if (p.entered_amount !== null && p.entered_amount !== undefined) {
+          totalEnt += Number(p.entered_amount);
+          entCount++;
+        }
+      }
+
+      const rowsHtml = lastPaymentRows
+        .map((p, idx) => {
+          const hasEnt = p.entered_amount !== null && p.entered_amount !== undefined;
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(p.student_name)}</strong><br><span class="muted">${escapeHtml(p.tc_no)}</span></td>
+              <td>${escapeHtml(p.business_name)}</td>
+              <td>${escapeHtml(p.teacher_name || 'Atanmamış')}</td>
+              <td class="num">${fmtMoney(p.expected_amount)}</td>
+              <td class="num">${hasEnt ? `<strong>${fmtMoney(p.entered_amount)}</strong>` : '<span class="muted">Bekliyor</span>'}</td>
+              <td>${p.dekont_received ? 'Geldi ✓' : '-'}</td>
+              <td>${escapeHtml(p.teacher_note || '')}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Lütfen açılır pencereye (popup) izin verin.');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ödeme Bilgilendirme Raporu - ${escapeHtml(periodName)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 20px; font-size: 12px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .meta { color: #475569; font-size: 12px; margin-bottom: 14px; }
+    .summary { display: flex; gap: 16px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+    .summary div { font-size: 12.5px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+    .num { text-align: right; white-space: nowrap; }
+    .muted { color: #64748b; font-size: 11px; }
+    @media print { body { margin: 10mm; } }
+  </style>
+</head>
+<body>
+  <h1>İşletme Öğrenci Ödeme Bilgilendirme Raporu</h1>
+  <div class="meta">
+    Dönem: <strong>${escapeHtml(periodName)}</strong> •
+    Öğretmen: <strong>${escapeHtml(teacherLabel)}</strong> •
+    Durum: <strong>${escapeHtml(statusLabel)}</strong>
+    ${searchVal ? ` • Arama: <strong>${escapeHtml(searchVal)}</strong>` : ''} •
+    Tarih: ${new Date().toLocaleString('tr-TR')}
+  </div>
+  <div class="summary">
+    <div>Toplam Öğrenci: <strong>${lastPaymentRows.length}</strong></div>
+    <div>İşlenen: <strong>${entCount}</strong></div>
+    <div>Bekleyen: <strong>${lastPaymentRows.length - entCount}</strong></div>
+    <div>Toplam Ödenecek: <strong>${fmtMoney(totalExp)}</strong></div>
+    <div>Toplam İşlenen: <strong>${fmtMoney(totalEnt)}</strong></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Öğrenci</th>
+        <th>İşletme</th>
+        <th>Öğretmen</th>
+        <th class="num">Ödenecek</th>
+        <th class="num">İşlenen</th>
+        <th>Dekont</th>
+        <th>Not</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <script>window.onload = function() { window.print(); };<\/script>
+</body>
+</html>`);
+      win.document.close();
+    });
 
     // Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
