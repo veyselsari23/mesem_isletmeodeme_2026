@@ -337,6 +337,7 @@
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success">🟢 Veri Girişi: AÇIK</button>
           <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success">↓ Listeyi İndir (.xls)</a>
+          <button id="deleteActiveListBtn" type="button" class="btn btn-sm btn-danger-outline hidden">🗑 Aktif Listeyi Sil</button>
         </div>
       </div>
 
@@ -727,6 +728,15 @@
       document.getElementById('exportZeroBtn').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
       document.getElementById('exportKeepBtn').href = `/api/admin/export?mode=entered_or_expected${pidQ}`;
       document.getElementById('headerExportLink').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
+
+      const delBtn = document.getElementById('deleteActiveListBtn');
+      if (active) {
+        delBtn.classList.remove('hidden');
+        delBtn.onclick = () => openDeletePeriodModal(active);
+      } else {
+        delBtn.classList.add('hidden');
+        delBtn.onclick = null;
+      }
     }
 
     async function refreshAll() {
