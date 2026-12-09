@@ -383,31 +383,32 @@
 
     <!-- Login Screen -->
     <div id="loginView" class="login-wrap hidden">
-      <div class="card login-card">
-        <div class="qr-icon">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/><path d="M14 20h3"/>
-          </svg>
+      <div class="card login-card" style="padding:0; overflow:hidden; border:1px solid #cbd5e1; box-shadow:0 12px 32px rgba(15,76,129,0.12);">
+        <div style="background:linear-gradient(135deg, #0f4c81 0%, #1d6fa5 100%); color:#fff; padding:26px 20px 22px; text-align:center;">
+          <img src="/icon-192.png" alt="Çorum Mesem" style="width:64px; height:64px; border-radius:16px; border:2px solid rgba(255,255,255,0.35); box-shadow:0 6px 16px rgba(0,0,0,0.2); margin-bottom:10px;" />
+          <div style="font-size:22px; font-weight:800; letter-spacing:0.2px;">Çorum Mesem</div>
+          <div style="font-size:14px; opacity:0.92; font-weight:500; margin-top:3px;">Öğrenci Dekont Bilgi Sistemi</div>
         </div>
-        <h2 style="margin: 0 0 8px; font-size: 20px;">Öğretmen Girişi</h2>
-        <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">
-          Size verilen <strong>sabit anahtar kodunu</strong> bir kez girmeniz yeterlidir. Sonraki girişlerde otomatik açılır.
-        </p>
 
-        <div id="loginError" class="badge badge-danger hidden" style="margin-bottom: 14px; padding: 8px 12px; width: 100%; justify-content: center;"></div>
+        <div style="padding:22px 20px 24px;">
+          <p style="margin: 0 0 16px; color: var(--muted); font-size: 13.5px; line-height:1.5;">
+            Size verilen <strong>sabit anahtar kodunu</strong> bir kez girmeniz yeterlidir. Sonraki girişlerde otomatik açılır.
+          </p>
 
-        <form id="manualAuthForm" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
-          <label for="manualToken" style="font-size: 13px; font-weight: 600; color: var(--muted);">
-            Anahtar Kodunuz:
-          </label>
-          <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu girin..." autocomplete="off" required />
-          <button type="submit" class="btn btn-primary" style="width: 100%;">Giriş Yap</button>
-        </form>
+          <div id="loginError" class="badge badge-danger hidden" style="margin-bottom: 14px; padding: 8px 12px; width: 100%; justify-content: center;"></div>
 
-        <button id="loginInstallBtn" type="button" class="btn btn-sm btn-outline hidden" style="width:100%; margin-top:12px;">
-          📲 Ana Ekrana Ekle (Çorum Mesem)
-        </button>
+          <form id="manualAuthForm" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
+            <label for="manualToken" style="font-size: 13px; font-weight: 600; color: var(--text);">
+              Öğretmen Anahtar Kodunuz
+            </label>
+            <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu yazın veya yapıştırın..." autocomplete="off" style="min-height:48px; font-size:16px; text-align:center; letter-spacing:0.4px;" required />
+            <button type="submit" class="btn btn-primary" style="width: 100%; min-height:48px; font-size:16px;">Giriş Yap</button>
+          </form>
+
+          <button id="loginInstallBtn" type="button" class="btn btn-sm btn-outline hidden" style="width:100%; margin-top:14px;">
+            📲 Ana Ekrana Ekle (Çorum Mesem)
+          </button>
+        </div>
       </div>
     </div>
 
