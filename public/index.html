@@ -645,15 +645,7 @@
       document.getElementById('periodTitle').textContent = data.periodTitle || 'Ödeme Listesi';
 
       const pSel = document.getElementById('teacherPeriodSelect');
-      if (data.periods && data.periods.length > 1) {
-        pSel.innerHTML = data.periods
-          .map((p) => `<option value="${p.id}" style="color:#0f172a;">${escapeHtml(p.name)}${p.is_active ? ' ★' : ''}</option>`)
-          .join('');
-        pSel.value = String(data.currentPeriodId);
-        pSel.classList.remove('hidden');
-      } else {
-        pSel.classList.add('hidden');
-      }
+      pSel.classList.add('hidden');
 
       const s = data.summary;
       const pct = s.studentCount > 0 ? Math.round((s.completedCount / s.studentCount) * 100) : 0;

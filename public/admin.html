@@ -331,14 +331,12 @@
     <div class="admin-container">
       <div class="card no-print" style="padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <strong style="font-size:14px;">Görüntülenen Ay / Dönem:</strong>
-          <select id="periodSelect" class="select" style="width:auto; min-width:220px; min-height:38px; padding:6px 10px;"></select>
-          <span id="selectedPeriodStatus" class="badge badge-neutral"></span>
+          <strong style="font-size:14px;">Aktif Ödeme Listesi:</strong>
+          <span id="activeFileLabel" class="badge badge-info" style="font-size:13px; padding:5px 12px;">Yükleniyor...</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success">🟢 Veri Girişi: AÇIK</button>
-          <button id="activateSelectedPeriodBtn" type="button" class="btn btn-sm btn-primary hidden">✓ Seçili Listeyi Aktif Et</button>
-          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success">↓ Bu Ayı İndir (.xls)</a>
+          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success">↓ Listeyi İndir (.xls)</a>
         </div>
       </div>
 
@@ -380,56 +378,18 @@
           </div>
         </div>
 
-        <!-- Kayıtlı Aylık Listeler -->
-        <div class="card panel" style="margin-bottom:20px;">
-          <h3>Kayıtlı Aylık Ödeme Listeleri</h3>
-          <p class="desc">Sistemde kayıtlı tüm listeler. İstediğiniz listeyi seçip <strong>✓ Aktif Et</strong> dediğinizde hem yönetim paneli hem de tüm öğretmenler o liste üzerinden çalışır.</p>
-          <div class="table-wrap" style="box-shadow:none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Dönem</th>
-                  <th>Durum</th>
-                  <th>Öğrenci / İşlenen</th>
-                  <th>Beklenen Toplam</th>
-                  <th>İşlenen Toplam</th>
-                  <th>İşlemler</th>
-                </tr>
-              </thead>
-              <tbody id="periodsTbody"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Yeni Ay Oluştur (2 Excel veya Tek Şablon Excel) -->
+        <!-- Tek Dosya Yükleme -->
         <div class="card panel" style="margin-bottom:20px; border-left: 4px solid var(--primary);">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
-            <h3 style="margin:0;">+ Yeni Ay / Dönem Oluştur</h3>
-            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline">📥 Tek Excel Şablonu İndir (.xls)</a>
+            <h3 style="margin:0;">1. Öğrenci Ödeme Listesini Yükle</h3>
+            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline">📥 Örnek Şablon İndir (.xls)</a>
           </div>
           <p class="desc">
-            İki dosya ile (<strong>Dağılım + Ödeme Listesi</strong>) veya içinde <code>Öğretmen</code> sütunu bulunan <strong>tek şablon Excel</strong> ile yeni ay oluşturabilirsiniz. Dağılım listesi tek şablon kullanırken isteğe bağlıdır.
+            Diğer sistemden aldığınız ödeme listesini (<code>.xls</code> / <code>.xlsx</code>) yükleyin. Sistem doğrudan bu dosyayı aktif eder ve öğretmenlerin sahadan doldurmasını bekler.
           </p>
-          <form id="createPeriodForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
-            <div>
-              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">Dönem Adı (Boş bırakılırsa Excel'den alınır)</label>
-              <input id="newPeriodName" class="input" type="text" placeholder="Örn: ARALIK / 2026" />
-            </div>
-            <div>
-              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">1. Dağılım Listesi (İsteğe bağlı)</label>
-              <input id="newPeriodRadgrid" class="input" type="file" accept=".xls,.xlsx" />
-            </div>
-            <div>
-              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">2. Ödeme Listesi (Zorunlu)</label>
-              <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" required />
-            </div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <label style="display:flex; align-items:center; gap:7px; font-size:13px; cursor:pointer;">
-                <input id="newPeriodSetActive" type="checkbox" checked />
-                <span>Öğretmenler için aktif ay yap</span>
-              </label>
-              <button type="submit" class="btn btn-primary">Yükle &amp; Ayı Oluştur</button>
-            </div>
+          <form id="createPeriodForm" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+            <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" style="flex:1; min-width:260px;" required />
+            <button type="submit" class="btn btn-primary">Dosyayı Yükle ve Aktif Et</button>
           </form>
         </div>
 
@@ -779,101 +739,17 @@
     async function loadPeriods() {
       const data = await api('/api/admin/periods');
       allPeriods = data.periods || [];
+      const active = allPeriods.find((p) => p.is_active) || allPeriods[0];
+      selectedPeriodId = active ? active.id : null;
 
-      if (!selectedPeriodId || !allPeriods.some((p) => p.id === selectedPeriodId)) {
-        const active = allPeriods.find((p) => p.is_active) || allPeriods[0];
-        selectedPeriodId = active ? active.id : null;
-      }
-
-      const sel = document.getElementById('periodSelect');
-      sel.innerHTML = '';
-      if (!allPeriods.length) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = 'Henüz dönem yok';
-        sel.appendChild(opt);
-      } else {
-        for (const p of allPeriods) {
-          const opt = document.createElement('option');
-          opt.value = p.id;
-          opt.textContent = p.is_active ? `${p.name} (Aktif)` : p.name;
-          sel.appendChild(opt);
-        }
-        sel.value = String(selectedPeriodId);
-      }
-
-      const currentP = allPeriods.find((p) => p.id === selectedPeriodId);
-      const statusBadge = document.getElementById('selectedPeriodStatus');
-      const activateBtn = document.getElementById('activateSelectedPeriodBtn');
-      if (currentP) {
-        statusBadge.textContent = currentP.is_active ? 'Öğretmenlerde Aktif' : 'Arşiv / Pasif';
-        statusBadge.className = `badge ${currentP.is_active ? 'badge-success' : 'badge-neutral'}`;
-        activateBtn.classList.toggle('hidden', Boolean(currentP.is_active));
-      } else {
-        statusBadge.textContent = 'Dönem Yok';
-        statusBadge.className = 'badge badge-neutral';
-        activateBtn.classList.add('hidden');
-      }
+      document.getElementById('activeFileLabel').textContent = active
+        ? `${active.name}${active.payment_file_name ? ' • ' + active.payment_file_name : ''}`
+        : 'Henüz dosya yüklenmedi';
 
       const pidQ = selectedPeriodId ? `&periodId=${selectedPeriodId}` : '';
       document.getElementById('exportZeroBtn').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
       document.getElementById('exportKeepBtn').href = `/api/admin/export?mode=entered_or_expected${pidQ}`;
       document.getElementById('headerExportLink').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
-
-      renderPeriodsTable();
-    }
-
-    function renderPeriodsTable() {
-      const tbody = document.getElementById('periodsTbody');
-      if (!allPeriods.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:18px;">Henüz kayıtlı dönem yok.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = '';
-      for (const p of allPeriods) {
-        const tr = document.createElement('tr');
-        const isSelected = p.id === selectedPeriodId;
-        if (p.is_active) tr.style.background = '#f0fdf4';
-        tr.innerHTML = `
-          <td>
-            <div style="font-weight:700;">${escapeHtml(p.name)} ${isSelected ? '<span class="badge badge-info">Seçili</span>' : ''}</div>
-            <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.payment_file_name || '')}</div>
-          </td>
-          <td>${p.is_active ? '<span class="badge badge-success">✓ Aktif Liste</span>' : '<span class="badge badge-neutral">Pasif / Arşiv</span>'}</td>
-          <td>${p.entered_count || 0} / ${p.total_students || 0}</td>
-          <td style="white-space:nowrap;">${fmtMoney(p.total_expected)}</td>
-          <td style="white-space:nowrap; font-weight:700; color:var(--success);">${fmtMoney(p.total_entered)}</td>
-          <td style="white-space:nowrap;">
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${p.is_active
-                ? '<button type="button" class="btn btn-sm btn-success" disabled style="opacity:0.85; cursor:default;">✓ Aktif</button>'
-                : '<button type="button" class="btn btn-sm btn-primary" data-activate>✓ Aktif Et</button>'}
-              <button type="button" class="btn btn-sm btn-outline" data-select>Görüntüle</button>
-              <a href="/api/admin/export?mode=entered_or_zero&periodId=${p.id}" class="btn btn-sm btn-success">↓ İndir (.xls)</a>
-              <button type="button" class="btn btn-sm btn-danger-outline" data-del>Sil</button>
-            </div>
-          </td>
-        `;
-        tr.querySelector('[data-select]').addEventListener('click', async () => {
-          selectedPeriodId = p.id;
-          await refreshAll();
-          document.querySelector('[data-tab="payments"]').click();
-          showToast(`${p.name} ödeme listesi görüntüleniyor.`);
-        });
-        const actBtn = tr.querySelector('[data-activate]');
-        if (actBtn) {
-          actBtn.addEventListener('click', async () => {
-            await api(`/api/admin/periods/${p.id}/activate`, { method: 'POST' });
-            selectedPeriodId = p.id;
-            showToast(`${p.name} öğretmenler için aktif dönem yapıldı.`);
-            await refreshAll();
-          });
-        }
-        tr.querySelector('[data-del]').addEventListener('click', () => {
-          openDeletePeriodModal(p);
-        });
-        tbody.appendChild(tr);
-      }
     }
 
     async function refreshAll() {
@@ -1591,39 +1467,23 @@
       }
     });
 
-    // Period switcher & combined creation
-    document.getElementById('periodSelect').addEventListener('change', async (e) => {
-      selectedPeriodId = e.target.value ? Number(e.target.value) : null;
-      await refreshAll();
-    });
-
-    document.getElementById('activateSelectedPeriodBtn').addEventListener('click', async () => {
-      if (!selectedPeriodId) return;
-      await api(`/api/admin/periods/${selectedPeriodId}/activate`, { method: 'POST' });
-      showToast('Seçili dönem öğretmenler için aktif yapıldı.');
-      await refreshAll();
-    });
-
+    // Upload payment Excel (creates & activates new list directly)
     document.getElementById('createPeriodForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const radFile = document.getElementById('newPeriodRadgrid').files[0];
       const payFile = document.getElementById('newPeriodPayment').files[0];
       if (!payFile) return;
 
       const fd = new FormData();
-      if (radFile) fd.append('radgrid', radFile);
       fd.append('payment', payFile);
-      fd.append('periodName', document.getElementById('newPeriodName').value.trim());
-      fd.append('setActive', document.getElementById('newPeriodSetActive').checked ? 'true' : 'false');
+      fd.append('setActive', 'true');
 
       try {
         const res = await fetch('/api/admin/periods/create-from-files', { method: 'POST', body: fd });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Dönem oluşturulamadı.');
+        if (!res.ok) throw new Error(data.error || 'Dosya yüklenemedi.');
         selectedPeriodId = data.periodId;
         document.getElementById('createPeriodForm').reset();
-        document.getElementById('newPeriodSetActive').checked = true;
-        showToast(`${data.periodTitle} oluşturuldu (${data.totalRows} öğrenci, ${data.matchedCount} eşleşti).`);
+        showToast(`Liste yüklendi (${data.totalRows} öğrenci, ${data.matchedCount} eşleşti).`);
         await refreshAll();
       } catch (err) {
         showToast(err.message);
