@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Çorum Mesem",
-  "short_name": "Çorum Mesem",
-  "description": "Çorum Mesem İşletme Öğrenci Ödeme Takip",
+  "name": "Mesem Bilsis Dekont Takip Sistemi",
+  "short_name": "Mesem Bilsis",
+  "description": "Çorum Mesem Bilsis Dekont Takip Sistemi",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f1f5f9",
-  "theme_color": "#0f4c81",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
   "lang": "tr",
   "icons": [
     {

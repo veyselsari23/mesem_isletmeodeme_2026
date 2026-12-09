@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f4c81" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Çorum Mesem" />
+  <meta name="apple-mobile-web-app-title" content="Mesem Bilsis" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="manifest" href="/manifest.json" />
-  <title>Çorum Mesem</title>
+  <title>Mesem Bilsis Dekont Takip Sistemi</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
     html, body {
@@ -435,9 +435,102 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
+    /* Opening Splash Screen */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #ffffff 0%, #f8fafc 60%, #e2e8f0 100%);
+      transition: opacity 0.42s ease, visibility 0.42s ease;
+    }
+    .splash-screen.splash-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-card {
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      animation: splashPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-logo-wrap {
+      width: 164px;
+      height: 164px;
+      margin: 0 auto 20px;
+      border-radius: 34px;
+      background: #ffffff;
+      padding: 12px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(185, 28, 28, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .splash-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 22px;
+    }
+    .splash-org {
+      font-size: 21px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.4px;
+    }
+    .splash-app {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #b91c1c;
+      margin-top: 6px;
+      letter-spacing: 0.15px;
+    }
+    .splash-loader {
+      width: 150px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      overflow: hidden;
+      margin: 22px auto 0;
+    }
+    .splash-loader-bar {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b91c1c 0%, #0f172a 100%);
+      animation: splashSlide 1.1s ease-in-out infinite;
+    }
+    @keyframes splashPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes splashSlide {
+      0% { transform: translateX(-100%); }
+      50% { transform: translateX(120%); }
+      100% { transform: translateX(240%); }
+    }
   </style>
 </head>
 <body>
+  <!-- Opening Splash Screen -->
+  <div id="splashScreen" class="splash-screen" aria-label="Yükleniyor">
+    <div class="splash-card">
+      <div class="splash-logo-wrap">
+        <img src="/logo.png" alt="Çorum Mesleki Eğitim Merkezi" class="splash-logo" />
+      </div>
+      <div class="splash-org">ÇORUM MESEM</div>
+      <div class="splash-app">Mesem Bilsis Dekont Takip Sistemi</div>
+      <div class="splash-loader">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="mobile-shell">
     <!-- System Closed Screen -->
     <div id="systemClosedView" class="login-wrap hidden">
@@ -457,11 +550,13 @@
 
     <!-- Login Screen -->
     <div id="loginView" class="login-wrap hidden">
-      <div class="card login-card" style="padding:0; overflow:hidden; border:1px solid #cbd5e1; box-shadow:0 12px 32px rgba(15,76,129,0.12);">
-        <div style="background:linear-gradient(135deg, #0f4c81 0%, #1d6fa5 100%); color:#fff; padding:26px 20px 22px; text-align:center;">
-          <img src="/icon-192.png" alt="Çorum Mesem" style="width:64px; height:64px; border-radius:16px; border:2px solid rgba(255,255,255,0.35); box-shadow:0 6px 16px rgba(0,0,0,0.2); margin-bottom:10px;" />
-          <div style="font-size:22px; font-weight:800; letter-spacing:0.2px;">Çorum Mesem</div>
-          <div style="font-size:14px; opacity:0.92; font-weight:500; margin-top:3px;">Öğrenci Dekont Bilgi Sistemi</div>
+      <div class="card login-card" style="padding:0; overflow:hidden; border:1px solid #cbd5e1; box-shadow:0 14px 36px rgba(15,23,42,0.14);">
+        <div style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 62%, #7f1d1d 100%); color:#fff; padding:26px 20px 22px; text-align:center;">
+          <div style="width:92px; height:92px; margin:0 auto 12px; background:#fff; border-radius:22px; padding:6px; box-shadow:0 8px 22px rgba(0,0,0,0.28); display:flex; align-items:center; justify-content:center;">
+            <img src="/logo.png" alt="Çorum Mesem" style="width:100%; height:100%; object-fit:contain; border-radius:16px;" />
+          </div>
+          <div style="font-size:21px; font-weight:800; letter-spacing:0.3px;">Çorum Mesem</div>
+          <div style="font-size:13.5px; opacity:0.94; font-weight:600; margin-top:4px; color:#fecaca;">Mesem Bilsis Dekont Takip Sistemi</div>
         </div>
 
         <div style="padding:22px 20px 24px;">
@@ -576,8 +671,8 @@
   <div id="installGuideModal" class="modal-backdrop hidden">
     <div class="sheet" role="dialog" aria-modal="true" style="position:relative; text-align:center;">
       <button id="installGuideClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
-      <img src="/icon-192.png" alt="Çorum Mesem" style="width:64px; height:64px; border-radius:16px; margin:4px auto 10px; box-shadow:0 4px 12px rgba(15,76,129,0.2);" />
-      <div style="font-size:18px; font-weight:700; margin-bottom:6px;">Çorum Mesem</div>
+      <img src="/logo.png" alt="Çorum Mesem" style="width:72px; height:72px; object-fit:contain; background:#fff; padding:4px; border-radius:16px; margin:4px auto 10px; box-shadow:0 4px 12px rgba(15,23,42,0.16);" />
+      <div style="font-size:17px; font-weight:700; margin-bottom:6px;">Mesem Bilsis Dekont Takip Sistemi</div>
       <p id="installGuideText" style="font-size:14px; color:var(--muted); margin:0 0 14px;"></p>
       <button id="installGuideOk" type="button" class="btn btn-primary" style="width:100%;">Tamam</button>
     </div>
@@ -655,27 +750,42 @@
       }
     }
 
+    function hideSplash() {
+      const sp = document.getElementById('splashScreen');
+      if (!sp || sp.classList.contains('splash-hidden')) return;
+      sp.classList.add('splash-hidden');
+      setTimeout(() => { sp.style.display = 'none'; }, 450);
+    }
+
     async function init() {
-      const params = new URLSearchParams(window.location.search);
-      const k = params.get('k');
-      const err = params.get('error');
-
-      if (k) {
-        setStoredToken(k);
-        window.history.replaceState({}, '', '/');
-      }
-
-      if (!(await checkSystemOpen())) return;
-
-      if (err === 'invalid_qr') {
-        showLogin('Geçersiz veya pasif QR anahtarı.');
-        return;
-      }
-
+      const minSplash = new Promise((r) => setTimeout(r, 950));
+      const safetyTimer = setTimeout(hideSplash, 4000);
       try {
-        await loadDashboard();
-      } catch (e) {
-        if (!e.systemClosed) showLogin();
+        const params = new URLSearchParams(window.location.search);
+        const k = params.get('k');
+        const err = params.get('error');
+
+        if (k) {
+          setStoredToken(k);
+          window.history.replaceState({}, '', '/');
+        }
+
+        if (!(await checkSystemOpen())) return;
+
+        if (err === 'invalid_qr') {
+          showLogin('Geçersiz veya pasif QR anahtarı.');
+          return;
+        }
+
+        try {
+          await loadDashboard();
+        } catch (e) {
+          if (!e.systemClosed) showLogin();
+        }
+      } finally {
+        await minSplash;
+        clearTimeout(safetyTimer);
+        hideSplash();
       }
     }
 
