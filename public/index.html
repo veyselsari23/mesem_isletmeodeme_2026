@@ -286,6 +286,25 @@
       margin-top: 2px;
     }
 
+    .btn-pay-entry {
+      background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.24);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s, box-shadow 0.15s;
+    }
+    .btn-pay-entry:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
+    }
+
     /* Login card */
     .login-wrap {
       flex: 1;
@@ -812,7 +831,7 @@
               </div>
             `;
           } else {
-            statusHtml = `<button type="button" class="btn btn-sm btn-success quick-pay-btn" style="min-height:40px; padding:8px 14px; font-size:14px;">✓ Ödendi</button>`;
+            statusHtml = `<button type="button" class="btn-pay-entry quick-pay-btn">Ödeme Kaydet</button>`;
           }
 
           row.innerHTML = `
@@ -828,22 +847,9 @@
 
           const quickBtn = row.querySelector('.quick-pay-btn');
           if (quickBtn) {
-            quickBtn.addEventListener('click', async (e) => {
+            quickBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              try {
-                await apiFetch(`/api/teacher/payment/${st.id}`, {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    entered_amount: Number(st.expected_amount || 0),
-                    dekont_received: true,
-                    teacher_note: st.teacher_note || '',
-                  }),
-                });
-                await loadDashboard();
-                showToast(`${st.student_name} ödendi olarak işlendi.`);
-              } catch (err) {
-                showToast(err.message);
-              }
+              openSheet(st);
             });
           }
 
