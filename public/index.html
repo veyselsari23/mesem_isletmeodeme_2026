@@ -400,6 +400,7 @@
         <button id="openCameraBtn" type="button" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">
           📷 Kamerayı Aç ve QR Okut
         </button>
+        <input id="qrFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
 
         <div id="qrScannerBox" class="hidden" style="margin-bottom: 14px;">
           <div style="position:relative; border-radius:14px; overflow:hidden; background:#000; border:2px solid var(--primary);">
@@ -954,7 +955,7 @@
       errEl.classList.add('hidden');
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showLogin('Bu tarayıcıda kamera açmak için HTTPS gerekir. Telefonunuzun kendi kamerasıyla QR kodu okutabilirsiniz.');
+        document.getElementById('qrFileInput').click();
         return;
       }
 
@@ -964,7 +965,7 @@
           audio: false,
         });
       } catch {
-        showLogin('Kamera izni verilmedi veya HTTPS gerekli. Telefon kameranızla QR okutup kodu aşağıya yapıştırabilirsiniz.');
+        document.getElementById('qrFileInput').click();
         return;
       }
 
@@ -1017,6 +1018,43 @@
 
     document.getElementById('openCameraBtn').addEventListener('click', startQrCamera);
     document.getElementById('closeCameraBtn').addEventListener('click', stopQrCamera);
+
+    document.getElementById('qrFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const imgEl = new Image();
+        imgEl.onload = async () => {
+          const canvas = document.getElementById('qrCanvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const maxDim = 1024;
+          const scale = Math.min(1, maxDim / Math.max(imgEl.width, imgEl.height));
+          canvas.width = Math.round(imgEl.width * scale);
+          canvas.height = Math.round(imgEl.height * scale);
+          ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = typeof window.jsQR === 'function'
+            ? window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' })
+            : null;
+
+          if (!code || !code.data) {
+            showLogin('Fotoğrafta QR kod okunamadı. Lütfen daha net çekip tekrar deneyin.');
+            return;
+          }
+          try {
+            await authenticateWithToken(code.data.trim());
+          } catch (err) {
+            if (!err.systemClosed) showLogin(err.message);
+          }
+        };
+        imgEl.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
 
     document.getElementById('manualAuthForm').addEventListener('submit', async (e) => {
       e.preventDefault();
