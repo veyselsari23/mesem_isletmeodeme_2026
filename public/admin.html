@@ -629,6 +629,29 @@
             </form>
           </div>
         </div>
+
+        <div class="card panel" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">Kayıtlı Öğretmenler ve Anahtarları (<span id="settingsTeacherCount">0</span>)</h3>
+              <p class="desc" style="margin:4px 0 0;">Güvenlik için anahtarların yalnızca ilk 4 karakteri gösterilir.</p>
+            </div>
+            <input id="settingsTeacherSearch" class="input" type="search" placeholder="Öğretmen ara..." style="width:220px; min-height:36px;" />
+          </div>
+          <div class="table-wrap" style="box-shadow:none; max-height:420px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Öğretmen Adı</th>
+                  <th>Anahtar</th>
+                  <th>Durum</th>
+                </tr>
+              </thead>
+              <tbody id="settingsTeachersTbody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -788,7 +811,41 @@
         sel.appendChild(opt);
       }
       sel.value = prev;
+      renderSettingsTeachers();
     }
+
+    function maskKey(k) {
+      const s = String(k || '');
+      if (s.length <= 4) return s.slice(0, 2) + '**';
+      return s.slice(0, 4) + '*'.repeat(Math.min(10, s.length - 4));
+    }
+
+    function renderSettingsTeachers() {
+      const tbody = document.getElementById('settingsTeachersTbody');
+      const countEl = document.getElementById('settingsTeacherCount');
+      const q = document.getElementById('settingsTeacherSearch').value.trim().toLocaleLowerCase('tr-TR');
+      const list = allTeachers.filter((t) => !q || t.name.toLocaleLowerCase('tr-TR').includes(q));
+      countEl.textContent = allTeachers.length;
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Kayıtlı öğretmen yok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (t, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td style="font-weight:600;">${escapeHtml(t.name)}</td>
+            <td style="font-family:monospace; font-size:13px;">${escapeHtml(maskKey(t.qr_token))}</td>
+            <td>${t.active ? '<span class="badge badge-success">Aktif</span>' : '<span class="badge badge-danger">Pasif</span>'}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    document.getElementById('settingsTeacherSearch').addEventListener('input', renderSettingsTeachers);
 
     let pendingDeletePeriod = null;
 
