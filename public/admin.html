@@ -393,21 +393,6 @@
             <button type="submit" class="btn btn-primary">Dosyayı Yükle ve Aktif Et</button>
           </form>
         </div>
-
-        <div class="card panel">
-          <h3>Öğretmenlerin Girdiği Tutarlarla Ödeme Listesini İndir</h3>
-          <p class="desc">
-            Yüklediğiniz orijinal öğrenci ödeme listesi korunarak, öğretmenlerin girdiği tutarlar <strong>"Ödenen Tutar"</strong> sütununa işlenmiş halde <code>.xls</code> olarak indirilir.
-          </p>
-          <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <a id="exportZeroBtn" href="/api/admin/export?mode=entered_or_zero" class="btn btn-success">
-              ↓ İşlenen Tutarlarla İndir (Girilmeyenler 0)
-            </a>
-            <a id="exportKeepBtn" href="/api/admin/export?mode=entered_or_expected" class="btn btn-outline">
-              ↓ Girilmeyenleri Liste Tutarıyla Koru &amp; İndir
-            </a>
-          </div>
-        </div>
       </section>
 
       <!-- TAB: Reports & Charts -->
@@ -726,8 +711,6 @@
         : 'Henüz dosya yüklenmedi';
 
       const pidQ = selectedPeriodId ? `&periodId=${selectedPeriodId}` : '';
-      document.getElementById('exportZeroBtn').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
-      document.getElementById('exportKeepBtn').href = `/api/admin/export?mode=entered_or_expected${pidQ}`;
       document.getElementById('headerExportLink').href = `/api/admin/export?mode=entered_or_zero${pidQ}`;
       document.getElementById('headerOriginalLink').href = selectedPeriodId
         ? `/api/admin/export-original?periodId=${selectedPeriodId}`
