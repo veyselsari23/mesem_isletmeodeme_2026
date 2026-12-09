@@ -79,6 +79,7 @@ db.exec(`
     past_period_payment REAL DEFAULT 0,
     expected_amount REAL NOT NULL DEFAULT 0,
     entered_amount REAL,
+    raw_entered_amount REAL,
     dekont_received INTEGER NOT NULL DEFAULT 0,
     teacher_note TEXT DEFAULT '',
     teacher_id INTEGER REFERENCES teachers(id),
@@ -106,6 +107,9 @@ if (!payCols.some((c) => c.name === 'period_id')) {
 }
 if (!payCols.some((c) => c.name === 'tc_hash')) {
   db.exec("ALTER TABLE payments ADD COLUMN tc_hash TEXT DEFAULT '';");
+}
+if (!payCols.some((c) => c.name === 'raw_entered_amount')) {
+  db.exec('ALTER TABLE payments ADD COLUMN raw_entered_amount REAL;');
 }
 db.exec('CREATE INDEX IF NOT EXISTS idx_payments_period ON payments(period_id);');
 

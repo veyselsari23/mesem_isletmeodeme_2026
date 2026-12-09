@@ -414,7 +414,6 @@
           <div style="font-size:14px; color:var(--muted);">Öğretmen girişleri, bekleyenler ve tutar analizleri</div>
           <div style="display:flex; gap:8px;">
             <button id="refreshReportsBtn" type="button" class="btn btn-sm btn-outline">↻ Yenile</button>
-            <button onclick="window.print()" type="button" class="btn btn-sm btn-outline">🖨 Raporu Yazdır</button>
           </div>
         </div>
 
@@ -469,39 +468,59 @@
 
         <div class="two-col">
           <div class="card panel">
-            <h3>Farklı / Eksik Tutar Girilenler</h3>
-            <p class="desc">Listedeki tutardan farklı girilen öğrenci ödemeleri.</p>
+            <h3>Eksik Ödeme Girenler (<span id="repUnderCount">0</span>)</h3>
+            <p class="desc">Ödenecek tutardan daha az ödeme girilen öğrenciler.</p>
             <div class="table-wrap" style="box-shadow:none; max-height:360px; overflow-y:auto;">
               <table>
                 <thead>
                   <tr>
                     <th>Öğrenci / İşletme</th>
                     <th>Öğretmen</th>
-                    <th>Beklenen</th>
+                    <th>Ödenecek</th>
                     <th>Girilen</th>
+                    <th>Eksik Fark</th>
                   </tr>
                 </thead>
-                <tbody id="repDiffTbody"></tbody>
+                <tbody id="repUnderTbody"></tbody>
               </table>
             </div>
           </div>
 
           <div class="card panel">
-            <h3>En Çok Bekleyen İşletmeler</h3>
-            <p class="desc">Henüz tutar girilmemiş öğrencisi bulunan işletmeler.</p>
+            <h3>Fazla Ödeme Girenler (<span id="repOverCount">0</span>)</h3>
+            <p class="desc">Ödenecek tutardan fazla girilenler (sisteme maksimum ödenecek tutar olarak işlenir).</p>
             <div class="table-wrap" style="box-shadow:none; max-height:360px; overflow-y:auto;">
               <table>
                 <thead>
                   <tr>
-                    <th>İşletme</th>
+                    <th>Öğrenci / İşletme</th>
                     <th>Öğretmen</th>
-                    <th>Bekleyen</th>
-                    <th>Tutar</th>
+                    <th>Ödenecek</th>
+                    <th>Girilen</th>
+                    <th>Fazla Fark</th>
                   </tr>
                 </thead>
-                <tbody id="repPendingBizTbody"></tbody>
+                <tbody id="repOverTbody"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <div class="card panel" style="margin-bottom:20px;">
+          <h3>En Çok Bekleyen İşletmeler</h3>
+          <p class="desc">Henüz tutar girilmemiş öğrencisi bulunan işletmeler.</p>
+          <div class="table-wrap" style="box-shadow:none; max-height:360px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>İşletme</th>
+                  <th>Öğretmen</th>
+                  <th>Bekleyen</th>
+                  <th>Tutar</th>
+                </tr>
+              </thead>
+              <tbody id="repPendingBizTbody"></tbody>
+            </table>
           </div>
         </div>
 
@@ -598,15 +617,18 @@
       <!-- TAB: Settings -->
       <section id="tab-settings" class="hidden">
         <div class="two-col">
-          <div class="card panel">
-            <h3>QR Kodları İçin Sunucu Adresi (URL)</h3>
+          <div class="card panel" style="border-left:4px solid var(--primary);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+              <h3 style="margin:0;">Öğretmen Anahtar Tablosu Yükle</h3>
+              <a href="/api/admin/teacher-keys-template.xls" class="btn btn-sm btn-outline">📥 Örnek Anahtar Şablonu (.xls)</a>
+            </div>
             <p class="desc">
-              Telefonların QR kodu okuttuğunda bağlanacağı adresi belirleyin. Yerel ağda kullanıyorsanız aşağıdaki ağ IP adreslerinden birini seçebilirsiniz.
+              Diğer sisteminizde üretilen <strong>Öğretmen</strong> ve <strong>Anahtar</strong> sütunlu Excel dosyasını yükleyin. Öğretmenler ve giriş anahtarları sistemde kalıcı olarak oluşturulur / güncellenir.
             </p>
-            <div id="lanIpChips" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"></div>
-            <form id="baseUrlForm" style="display:flex; flex-direction:column; gap:10px;">
-              <input id="publicBaseUrlInput" class="input" type="url" placeholder="Örn: http://192.168.1.45:3000 veya https://odeme.okul.edu.tr" />
-              <button type="submit" class="btn btn-primary">Adresi Kaydet</button>
+            <div id="teacherKeysInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
+            <form id="teacherKeysForm" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input id="teacherKeysFile" type="file" accept=".xls,.xlsx,.csv" class="input" style="flex:1; min-width:240px;" required />
+              <button type="submit" class="btn btn-primary">Anahtar Tablosunu Yükle</button>
             </form>
           </div>
 
@@ -619,21 +641,6 @@
               <button type="submit" class="btn btn-primary">Şifreyi Güncelle</button>
             </form>
           </div>
-        </div>
-
-        <div class="card panel" style="margin-top:16px; border-left:4px solid var(--primary);">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
-            <h3 style="margin:0;">Öğretmen Anahtar Tablosu Yükle</h3>
-            <a href="/api/admin/teacher-keys-template.xls" class="btn btn-sm btn-outline">📥 Örnek Anahtar Şablonu (.xls)</a>
-          </div>
-          <p class="desc">
-            Diğer sisteminizde üretilen <strong>Öğretmen</strong> ve <strong>Anahtar</strong> sütunlu Excel dosyasını yükleyin. Öğretmenler ve sabit QR anahtarları sistemde kalıcı olarak oluşturulur / güncellenir.
-          </p>
-          <div id="teacherKeysInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
-          <form id="teacherKeysForm" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <input id="teacherKeysFile" type="file" accept=".xls,.xlsx,.csv" class="input" style="flex:1; min-width:240px;" required />
-            <button type="submit" class="btn btn-primary">Anahtar Tablosunu Yükle</button>
-          </form>
         </div>
       </section>
     </div>
@@ -754,7 +761,6 @@
         ? `Son yüklenen anahtar tablosu: ${d.teacherKeysFileName} (${d.teacherCount || 0} aktif öğretmen)`
         : `Sistemde ${d.teacherCount || 0} aktif öğretmen kayıtlı.`;
 
-      document.getElementById('publicBaseUrlInput').value = d.publicBaseUrl || '';
       const lanBadge = document.getElementById('headerLanBadge');
       const lanList = d.lanIps || [];
       if (lanList.length > 0) {
@@ -767,18 +773,6 @@
         };
       } else {
         lanBadge.classList.add('hidden');
-      }
-      const chips = document.getElementById('lanIpChips');
-      chips.innerHTML = '';
-      for (const ipUrl of d.lanIps || []) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-sm btn-outline';
-        btn.textContent = ipUrl;
-        btn.addEventListener('click', () => {
-          document.getElementById('publicBaseUrlInput').value = ipUrl;
-        });
-        chips.appendChild(btn);
       }
     }
 
@@ -1218,21 +1212,43 @@
 
       renderReportTeachers();
 
-      // 5. Diff payments
-      const diffTbody = document.getElementById('repDiffTbody');
-      diffTbody.innerHTML = data.diffPayments.length
-        ? data.diffPayments
-            .map(
-              (p) => `
-            <tr>
-              <td><div style="font-weight:600;">${escapeHtml(p.student_name)}</div><div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.business_name)}</div></td>
-              <td style="font-size:12.5px;">${escapeHtml(p.teacher_name)}</td>
-              <td style="white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
-              <td style="white-space:nowrap; font-weight:700; color:var(--warning);">${fmtMoney(p.entered_amount)}</td>
-            </tr>`
-            )
+      // 5. Underpayments & Overpayments
+      const underList = data.underPayments || [];
+      const overList = data.overPayments || [];
+      document.getElementById('repUnderCount').textContent = underList.length;
+      document.getElementById('repOverCount').textContent = overList.length;
+
+      document.getElementById('repUnderTbody').innerHTML = underList.length
+        ? underList
+            .map((p) => {
+              const diff = Number(p.expected_amount || 0) - Number(p.entered_amount || 0);
+              return `
+                <tr>
+                  <td><div style="font-weight:600;">${escapeHtml(p.student_name)}</div><div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.business_name)}</div></td>
+                  <td style="font-size:12.5px;">${escapeHtml(p.teacher_name)}</td>
+                  <td style="white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
+                  <td style="white-space:nowrap; font-weight:700; color:var(--warning);">${fmtMoney(p.entered_amount)}</td>
+                  <td style="white-space:nowrap; font-weight:700; color:var(--danger);">-${fmtMoney(diff)}</td>
+                </tr>`;
+            })
             .join('')
-        : '<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:18px;">Farklı tutar girilen kayıt yok.</td></tr>';
+        : '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:18px;">Eksik ödeme girilen kayıt yok.</td></tr>';
+
+      document.getElementById('repOverTbody').innerHTML = overList.length
+        ? overList
+            .map((p) => {
+              const diff = Number(p.raw_entered_amount || 0) - Number(p.expected_amount || 0);
+              return `
+                <tr>
+                  <td><div style="font-weight:600;">${escapeHtml(p.student_name)}</div><div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.business_name)}</div></td>
+                  <td style="font-size:12.5px;">${escapeHtml(p.teacher_name)}</td>
+                  <td style="white-space:nowrap;">${fmtMoney(p.expected_amount)}</td>
+                  <td style="white-space:nowrap; font-weight:700; color:var(--primary);">${fmtMoney(p.raw_entered_amount)}</td>
+                  <td style="white-space:nowrap; font-weight:700; color:var(--success);">+${fmtMoney(diff)}</td>
+                </tr>`;
+            })
+            .join('')
+        : '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:18px;">Fazla ödeme girilen kayıt yok.</td></tr>';
 
       // 6. Pending businesses
       const pbTbody = document.getElementById('repPendingBizTbody');
@@ -1405,16 +1421,6 @@
     document.getElementById('payStatusFilter').addEventListener('change', loadPayments);
 
     // Settings
-    document.getElementById('baseUrlForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const publicBaseUrl = document.getElementById('publicBaseUrlInput').value.trim();
-      await api('/api/admin/settings', {
-        method: 'POST',
-        body: JSON.stringify({ publicBaseUrl }),
-      });
-      await loadTeachers();
-      showToast('QR sunucu adresi kaydedildi.');
-    });
 
     document.getElementById('changePassForm').addEventListener('submit', async (e) => {
       e.preventDefault();

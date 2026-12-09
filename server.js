@@ -131,10 +131,26 @@ app.post('/api/teacher/auth', (req, res) => {
   if (!isDataEntryOpen()) {
     return res.status(403).json({ systemClosed: true, error: 'Sistem veri girişine kapatılmıştır.' });
   }
-  const token = String(req.body?.token || '').trim();
-  // Allow pasting full URL like https://.../t/TOKEN
-  const extracted = token.includes('/t/') ? token.split('/t/').pop().split(/[?#]/)[0] : token;
-  const teacher = db.prepare('SELECT * FROM teachers WHERE qr_token = ? AND active = 1').get(extracted);
+  const rawToken = String(req.body?.token || '').trim();
+  const candidates = [rawToken];
+  if (rawToken.includes('/t/')) {
+    candidates.push(rawToken.split('/t/').pop().split(/[?#]/)[0]);
+  }
+  try {
+    const u = new URL(rawToken);
+    if (u.searchParams.get('k')) candidates.push(u.searchParams.get('k'));
+    if (u.searchParams.get('token')) candidates.push(u.searchParams.get('token'));
+    const seg = u.pathname.split('/').filter(Boolean).pop();
+    if (seg) candidates.push(seg);
+  } catch {
+    // not a URL
+  }
+  let teacher = null;
+  for (const cand of candidates) {
+    if (!cand) continue;
+    teacher = db.prepare('SELECT * FROM teachers WHERE qr_token = ? AND active = 1').get(cand.trim());
+    if (teacher) break;
+  }
   if (!teacher) {
     return res.status(401).json({ error: 'Geçersiz veya pasif QR anahtarı.' });
   }
@@ -258,6 +274,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   }
 
   let enteredAmount = req.body?.entered_amount;
+  let rawEnteredAmount = null;
   let capped = false;
   if (enteredAmount === '' || enteredAmount === null || enteredAmount === undefined) {
     enteredAmount = null;
@@ -267,6 +284,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
       return res.status(400).json({ error: 'Geçerli bir tutar giriniz.' });
     }
     enteredAmount = Math.round(enteredAmount * 100) / 100;
+    rawEnteredAmount = enteredAmount;
     const maxAllowed = Math.round(Number(payment.expected_amount || 0) * 100) / 100;
     if (enteredAmount > maxAllowed) {
       enteredAmount = maxAllowed;
@@ -280,10 +298,10 @@ app.post('/api/teacher/payment/:id', (req, res) => {
 
   db.prepare(
     `UPDATE payments
-     SET entered_amount = ?, dekont_received = ?, teacher_note = ?,
+     SET entered_amount = ?, raw_entered_amount = ?, dekont_received = ?, teacher_note = ?,
          updated_at = ?, updated_by_teacher_id = ?
      WHERE id = ?`
-  ).run(enteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
+  ).run(enteredAmount, rawEnteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
 
   const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
   res.json({ ok: true, payment: updated, capped });
@@ -744,13 +762,15 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
       req.body.entered_amount === null || req.body.entered_amount === ''
         ? null
         : Math.round(Number(req.body.entered_amount) * 100) / 100;
+    const rawVal = val;
     if (val !== null) {
       const maxAllowed = Math.round(Number(payment.expected_amount || 0) * 100) / 100;
       if (val > maxAllowed) val = maxAllowed;
     }
     const dekontVal = val !== null && val > 0 ? 1 : 0;
-    db.prepare('UPDATE payments SET entered_amount = ?, dekont_received = ?, updated_at = ? WHERE id = ?').run(
+    db.prepare('UPDATE payments SET entered_amount = ?, raw_entered_amount = ?, dekont_received = ?, updated_at = ? WHERE id = ?').run(
       val,
+      rawVal,
       dekontVal,
       new Date().toISOString(),
       id
@@ -844,7 +864,7 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
     )
     .all(pid);
 
-  const diffPayments = db
+  const underPayments = db
     .prepare(
       `SELECT
         p.id, p.student_name, p.business_name, p.expected_amount, p.entered_amount,
@@ -852,9 +872,21 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
         COALESCE(t.name, 'Atanmamış') AS teacher_name
        FROM payments p
        LEFT JOIN teachers t ON t.id = p.teacher_id
-       WHERE p.period_id = ? AND p.entered_amount IS NOT NULL AND ABS(p.entered_amount - p.expected_amount) >= 0.01
-       ORDER BY ABS(p.entered_amount - p.expected_amount) DESC
-       LIMIT 50`
+       WHERE p.period_id = ? AND p.entered_amount IS NOT NULL AND p.entered_amount < (p.expected_amount - 0.01)
+       ORDER BY (p.expected_amount - p.entered_amount) DESC`
+    )
+    .all(pid);
+
+  const overPayments = db
+    .prepare(
+      `SELECT
+        p.id, p.student_name, p.business_name, p.expected_amount, p.entered_amount, p.raw_entered_amount,
+        p.dekont_received, p.teacher_note, p.updated_at,
+        COALESCE(t.name, 'Atanmamış') AS teacher_name
+       FROM payments p
+       LEFT JOIN teachers t ON t.id = p.teacher_id
+       WHERE p.period_id = ? AND p.raw_entered_amount IS NOT NULL AND p.raw_entered_amount > (p.expected_amount + 0.01)
+       ORDER BY (p.raw_entered_amount - p.expected_amount) DESC`
     )
     .all(pid);
 
@@ -873,14 +905,16 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
     .all(pid);
 
   pendingBusinesses.sort((a, b) => compareTr(a.business_name, b.business_name));
-  diffPayments.sort((a, b) => compareTr(a.student_name, b.student_name));
+  underPayments.sort((a, b) => compareTr(a.student_name, b.student_name));
+  overPayments.sort((a, b) => compareTr(a.student_name, b.student_name));
 
   res.json({
     overall: { ...overallRow, completion_rate: completionRate },
     teacherParticipation,
     teachers: teacherRows,
     pendingBusinesses,
-    diffPayments,
+    underPayments,
+    overPayments,
     recentUpdates,
   });
 });
