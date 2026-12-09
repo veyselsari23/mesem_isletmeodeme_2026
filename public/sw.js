@@ -1,4 +1,4 @@
-const CACHE_NAME = 'isletme-odeme-v18';
+const CACHE_NAME = 'isletme-odeme-v19';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

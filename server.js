@@ -9,6 +9,7 @@ const QRCode = require('qrcode');
 
 const {
   db,
+  DATA_DIR,
   UPLOADS_DIR,
   generateQrToken,
   hashPassword,
@@ -536,6 +537,11 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
     lanIps: getLanIps().map((ip) => `http://${ip}:${PORT}`),
     dataEntryOpen: isDataEntryOpen(),
     teacherKeysFileName: getSetting('teacher_keys_file_name', ''),
+    storageStatus: {
+      isRailway: Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_PUBLIC_DOMAIN),
+      isPersistentVolume: Boolean(process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.DATA_DIR),
+      dataDir: DATA_DIR,
+    },
   });
 });
 

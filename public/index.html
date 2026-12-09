@@ -392,31 +392,17 @@
         </div>
         <h2 style="margin: 0 0 8px; font-size: 20px;">Öğretmen Girişi</h2>
         <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">
-          Size verilen <strong>sabit QR anahtarını</strong> telefon kameranızla bir kez okutmanız yeterlidir. Sonraki girişlerde otomatik açılır.
+          Size verilen <strong>sabit anahtar kodunu</strong> bir kez girmeniz yeterlidir. Sonraki girişlerde otomatik açılır.
         </p>
 
         <div id="loginError" class="badge badge-danger hidden" style="margin-bottom: 14px; padding: 8px 12px; width: 100%; justify-content: center;"></div>
 
-        <button id="openCameraBtn" type="button" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">
-          📷 Kamerayı Aç ve QR Okut
-        </button>
-        <input id="qrFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
-
-        <div id="qrScannerBox" class="hidden" style="margin-bottom: 14px;">
-          <div style="position:relative; border-radius:14px; overflow:hidden; background:#000; border:2px solid var(--primary);">
-            <video id="qrVideo" playsinline muted style="width:100%; display:block; max-height:280px; object-fit:cover;"></video>
-            <div style="position:absolute; inset:18%; border:2px dashed rgba(255,255,255,0.85); border-radius:12px; pointer-events:none;"></div>
-          </div>
-          <canvas id="qrCanvas" class="hidden"></canvas>
-          <button id="closeCameraBtn" type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:8px;">Kamerayı Kapat</button>
-        </div>
-
-        <form id="manualAuthForm" style="display: flex; flex-direction: column; gap: 10px; text-align: left; padding-top: 10px; border-top: 1px solid var(--border);">
+        <form id="manualAuthForm" style="display: flex; flex-direction: column; gap: 10px; text-align: left;">
           <label for="manualToken" style="font-size: 13px; font-weight: 600; color: var(--muted);">
-            Veya QR Anahtar Kodu / Bağlantısı:
+            Anahtar Kodunuz:
           </label>
-          <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu yapıştırın..." autocomplete="off" />
-          <button type="submit" class="btn btn-outline" style="width: 100%;">Kod ile Giriş Yap</button>
+          <input id="manualToken" class="input" type="text" placeholder="Anahtar kodunu girin..." autocomplete="off" required />
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Giriş Yap</button>
         </form>
 
         <button id="loginInstallBtn" type="button" class="btn btn-sm btn-outline hidden" style="width:100%; margin-top:12px;">
@@ -524,7 +510,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/jsQR.js"></script>
   <script>
     const TOKEN_KEY = 'teacher_qr_token';
     let currentData = null;
@@ -924,137 +909,14 @@
       });
     });
 
-    let qrStream = null;
-    let qrRafId = null;
-
-    function stopQrCamera() {
-      if (qrRafId) {
-        cancelAnimationFrame(qrRafId);
-        qrRafId = null;
-      }
-      if (qrStream) {
-        qrStream.getTracks().forEach((t) => t.stop());
-        qrStream = null;
-      }
-      document.getElementById('qrScannerBox').classList.add('hidden');
-      document.getElementById('openCameraBtn').classList.remove('hidden');
-    }
-
     async function authenticateWithToken(token) {
       const res = await apiFetch('/api/teacher/auth', {
         method: 'POST',
         body: JSON.stringify({ token }),
       });
       setStoredToken(res.teacher.qr_token);
-      stopQrCamera();
       await loadDashboard();
     }
-
-    async function startQrCamera() {
-      const errEl = document.getElementById('loginError');
-      errEl.classList.add('hidden');
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('qrFileInput').click();
-        return;
-      }
-
-      try {
-        qrStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-      } catch {
-        document.getElementById('qrFileInput').click();
-        return;
-      }
-
-      const video = document.getElementById('qrVideo');
-      const canvas = document.getElementById('qrCanvas');
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      video.srcObject = qrStream;
-      await video.play();
-
-      document.getElementById('openCameraBtn').classList.add('hidden');
-      document.getElementById('qrScannerBox').classList.remove('hidden');
-
-      const detector = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
-      let busy = false;
-
-      const tick = async () => {
-        if (!qrStream) return;
-        if (!busy && video.readyState === video.HAVE_ENOUGH_DATA) {
-          busy = true;
-          try {
-            let detectedText = '';
-            if (detector) {
-              const codes = await detector.detect(video);
-              if (codes && codes.length > 0) detectedText = codes[0].rawValue || '';
-            }
-            if (!detectedText && typeof window.jsQR === 'function') {
-              canvas.width = video.videoWidth;
-              canvas.height = video.videoHeight;
-              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-              const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-              if (code && code.data) detectedText = code.data;
-            }
-            if (detectedText) {
-              await authenticateWithToken(detectedText.trim());
-              return;
-            }
-          } catch (err) {
-            if (!err.systemClosed) showLogin(err.message);
-            stopQrCamera();
-            return;
-          } finally {
-            busy = false;
-          }
-        }
-        qrRafId = requestAnimationFrame(tick);
-      };
-      qrRafId = requestAnimationFrame(tick);
-    }
-
-    document.getElementById('openCameraBtn').addEventListener('click', startQrCamera);
-    document.getElementById('closeCameraBtn').addEventListener('click', stopQrCamera);
-
-    document.getElementById('qrFileInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const imgEl = new Image();
-        imgEl.onload = async () => {
-          const canvas = document.getElementById('qrCanvas');
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          const maxDim = 1024;
-          const scale = Math.min(1, maxDim / Math.max(imgEl.width, imgEl.height));
-          canvas.width = Math.round(imgEl.width * scale);
-          canvas.height = Math.round(imgEl.height * scale);
-          ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
-
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = typeof window.jsQR === 'function'
-            ? window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' })
-            : null;
-
-          if (!code || !code.data) {
-            showLogin('Fotoğrafta QR kod okunamadı. Lütfen daha net çekip tekrar deneyin.');
-            return;
-          }
-          try {
-            await authenticateWithToken(code.data.trim());
-          } catch (err) {
-            if (!err.systemClosed) showLogin(err.message);
-          }
-        };
-        imgEl.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
 
     document.getElementById('manualAuthForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1073,7 +935,6 @@
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      stopQrCamera();
       setStoredToken('');
       await fetch('/api/teacher/logout', { method: 'POST' }).catch(() => {});
       showLogin();
