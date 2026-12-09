@@ -255,14 +255,19 @@ function importPaymentFile(
   const header = rows[headerRowIdx].map((h) => normalizeTr(h));
   const col = {
     sira: header.findIndex((h) => h === 'SIRA'),
-    business: header.findIndex((h) => h.includes('İŞLETME ADI')),
+    business: header.findIndex((h) => h.includes('İŞLETME ADI') || h === 'İŞLETME' || h === 'ISLETME'),
     empCount: header.findIndex((h) => h.includes('ÇALIŞAN')),
-    tc: header.findIndex((h) => h.includes('TC KİMLİK')),
-    name: header.findIndex((h) => h.includes('ÖĞRENCİ ADI')),
+    tc: header.findIndex((h) => h.includes('TC KİMLİK') || h.includes('T.C') || h === 'TC NO'),
+    name: header.findIndex((h) => h.includes('ÖĞRENCİ ADI') || h.includes('AD SOYAD')),
+    teacher: header.findIndex((h) => h === 'ÖĞRETMEN' || h === 'OGRETMEN' || h.includes('ÖĞRETMEN ADI')),
+    sinif: header.findIndex((h) => h === 'SINIF'),
+    sube: header.findIndex((h) => h === 'ŞUBE' || h === 'SUBE'),
     paidDays: header.findIndex((h) => h.includes('TOPLAM GÜN')),
     absentDays: header.findIndex((h) => h.includes('DEVAMSIZ')),
     pastPay: header.findIndex((h) => h.includes('GEÇMİŞ DÖNEM')),
-    expected: header.findIndex((h) => h.includes('TOPLAM TUTAR')),
+    expected: header.findIndex(
+      (h) => h.includes('TOPLAM TUTAR') || h.includes('ÖDEME YAPILACAK TUTAR') || h.includes('ÖDENECEK TUTAR') || h === 'TUTAR'
+    ),
   };
 
   if (col.name === -1 || col.expected === -1) {
@@ -333,7 +338,7 @@ function importPaymentFile(
 
       const studentName = String(r[col.name] || '').trim();
       const siraVal = col.sira >= 0 ? r[col.sira] : '';
-      if (!studentName || (siraVal === '' && !r[col.tc])) continue;
+      if (!studentName) continue;
 
       const businessName = col.business >= 0 ? String(r[col.business] || '').trim() : '';
       const tcNo = col.tc >= 0 ? String(r[col.tc] || '').trim() : '';
@@ -342,7 +347,19 @@ function importPaymentFile(
       const normName = normalizeTr(studentName);
       const normBiz = normalizeTr(businessName);
 
-      const m = matchStudent(lookups, normName, tcNo, normBiz);
+      let m;
+      const directTeacherName = col.teacher >= 0 ? String(r[col.teacher] || '').trim() : '';
+      if (directTeacherName) {
+        const tObj = getOrCreateTeacher(directTeacherName);
+        m = {
+          teacherId: tObj ? tObj.id : null,
+          method: tObj ? 'excel_direct' : 'unmatched',
+          sinif: col.sinif >= 0 ? String(r[col.sinif] || '').trim() : '',
+          sube: col.sube >= 0 ? String(r[col.sube] || '').trim() : '',
+        };
+      } else {
+        m = matchStudent(lookups, normName, tcNo, normBiz);
+      }
       if (m.teacherId) matchedCount++;
 
       const prev = preservedByTc.get(tcHash) || preservedByTc.get(tcMasked);
@@ -484,10 +501,36 @@ function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' }
   return { buffer, downloadName, grandTotal, period };
 }
 
+function generateSingleTemplateExcel() {
+  const aoa = [
+    ['Çorum Mesleki Eğitim Merkezi - ARALIK / 2026 - ÖĞRENCİ ÖDEME LİSTESİ', '', '', '', '', ''],
+    ['', '', '', '', '', ''],
+    ['Sıra', 'İşletme Adı', 'TC Kimlik No', 'Öğrenci Adı Soyadı', 'Öğretmen', 'Ödeme Yapılacak Tutar'],
+    [1, 'ÖRNEK OTOMOTİV SERVİSİ', '10***84', 'Ali YILMAZ', 'Ahmet BAYRAK', 8422.65],
+    [2, 'ÖRNEK MAKİNA SANAYİ', '23***94', 'Mehmet DEMİR', 'Ahmet BAYRAK', 14037.75],
+    ['', '', '', '', 'Genel Toplam:', '22.460,40'],
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!merges'] = [{ s: { c: 0, r: 0 }, e: { c: 5, r: 0 } }];
+  ws['!cols'] = [
+    { wch: 6 },
+    { wch: 32 },
+    { wch: 16 },
+    { wch: 24 },
+    { wch: 22 },
+    { wch: 22 },
+  ];
+  XLSX.utils.book_append_sheet(wb, ws, 'Öğrenci Ödeme Listesi');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });
+}
+
 module.exports = {
   importRadGridFile,
   importPaymentFile,
   importBothFiles,
   rematchPaymentsWithRadGrid,
   exportUpdatedPaymentExcel,
+  generateSingleTemplateExcel,
 };

@@ -401,11 +401,14 @@
           </div>
         </div>
 
-        <!-- Yeni Ay Oluştur (2 Excel Birleştir) -->
+        <!-- Yeni Ay Oluştur (2 Excel veya Tek Şablon Excel) -->
         <div class="card panel" style="margin-bottom:20px; border-left: 4px solid var(--primary);">
-          <h3>+ Yeni Ay / Dönem Oluştur (İki Excel'i Birleştir)</h3>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+            <h3 style="margin:0;">+ Yeni Ay / Dönem Oluştur</h3>
+            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline">📥 Tek Excel Şablonu İndir (.xls)</a>
+          </div>
           <p class="desc">
-            Yeni bir ay için hem <strong>Öğrenci/Öğretmen Dağılım Listesi</strong>'ni hem de <strong>Öğrenci Ödeme Listesi</strong>'ni birlikte yükleyin. Önceki ayların listeleri ve öğretmenlerin sabit QR anahtarları korunur.
+            İki dosya ile (<strong>Dağılım + Ödeme Listesi</strong>) veya içinde <code>Öğretmen</code> sütunu bulunan <strong>tek şablon Excel</strong> ile yeni ay oluşturabilirsiniz. Dağılım listesi tek şablon kullanırken isteğe bağlıdır.
           </p>
           <form id="createPeriodForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
             <div>
@@ -413,11 +416,11 @@
               <input id="newPeriodName" class="input" type="text" placeholder="Örn: ARALIK / 2026" />
             </div>
             <div>
-              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">1. Dağılım Listesi (RadGridExport.xls)</label>
-              <input id="newPeriodRadgrid" class="input" type="file" accept=".xls,.xlsx" required />
+              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">1. Dağılım Listesi (İsteğe bağlı)</label>
+              <input id="newPeriodRadgrid" class="input" type="file" accept=".xls,.xlsx" />
             </div>
             <div>
-              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">2. Ödeme Listesi (Ogrenci_odeme_listesi.xls)</label>
+              <label style="display:block; font-size:12.5px; font-weight:600; margin-bottom:4px;">2. Ödeme Listesi (Zorunlu)</label>
               <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" required />
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
@@ -425,7 +428,7 @@
                 <input id="newPeriodSetActive" type="checkbox" checked />
                 <span>Öğretmenler için aktif ay yap</span>
               </label>
-              <button type="submit" class="btn btn-primary">Birleştir &amp; Ayı Oluştur</button>
+              <button type="submit" class="btn btn-primary">Yükle &amp; Ayı Oluştur</button>
             </div>
           </form>
         </div>
@@ -1624,10 +1627,10 @@
       e.preventDefault();
       const radFile = document.getElementById('newPeriodRadgrid').files[0];
       const payFile = document.getElementById('newPeriodPayment').files[0];
-      if (!radFile || !payFile) return;
+      if (!payFile) return;
 
       const fd = new FormData();
-      fd.append('radgrid', radFile);
+      if (radFile) fd.append('radgrid', radFile);
       fd.append('payment', payFile);
       fd.append('periodName', document.getElementById('newPeriodName').value.trim());
       fd.append('setActive', document.getElementById('newPeriodSetActive').checked ? 'true' : 'false');

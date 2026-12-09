@@ -25,6 +25,7 @@ const {
   importPaymentFile,
   importBothFiles,
   exportUpdatedPaymentExcel,
+  generateSingleTemplateExcel,
 } = require('./src/excel');
 
 const app = express();
@@ -384,6 +385,13 @@ app.get('/api/admin/periods', requireAdmin, (_req, res) => {
   res.json({ periods });
 });
 
+app.get('/api/admin/template.xls', requireAdmin, (_req, res) => {
+  const buf = generateSingleTemplateExcel();
+  res.setHeader('Content-Type', 'application/vnd.ms-excel');
+  res.setHeader('Content-Disposition', 'attachment; filename="Isletme_Odeme_Sablon.xls"');
+  res.send(buf);
+});
+
 app.post(
   '/api/admin/periods/create-from-files',
   requireAdmin,
@@ -394,20 +402,25 @@ app.post(
   (req, res) => {
     const radFile = req.files?.radgrid?.[0];
     const payFile = req.files?.payment?.[0];
-    if (!radFile || !payFile) {
-      return res.status(400).json({ error: 'Hem öğrenci dağılım listesi hem ödeme listesi seçilmelidir.' });
+    if (!payFile) {
+      return res.status(400).json({ error: 'Ödeme listesi dosyası seçilmelidir.' });
     }
     try {
       const periodName = String(req.body?.periodName || '').trim();
       const setActive = req.body?.setActive !== 'false' && req.body?.setActive !== '0';
-      const result = importBothFiles({
-        radgridPath: radFile.path,
-        radgridName: radFile.originalname,
-        paymentPath: payFile.path,
-        paymentName: payFile.originalname,
-        periodName,
-        setActive,
-      });
+      const result = radFile
+        ? importBothFiles({
+            radgridPath: radFile.path,
+            radgridName: radFile.originalname,
+            paymentPath: payFile.path,
+            paymentName: payFile.originalname,
+            periodName,
+            setActive,
+          })
+        : importPaymentFile(payFile.path, payFile.originalname, {
+            periodName,
+            setActive,
+          });
       res.json({ ok: true, ...result });
     } catch (err) {
       res.status(400).json({ error: err.message || 'Dönem oluşturulamadı.' });
