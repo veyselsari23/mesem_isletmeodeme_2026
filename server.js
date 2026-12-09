@@ -919,6 +919,21 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
   });
 });
 
+app.get('/api/admin/export-original', requireAdmin, (req, res) => {
+  const periodId = req.query.periodId ? Number(req.query.periodId) : null;
+  const period = getPeriodById(periodId);
+  if (!period || !period.payment_file_path || !fs.existsSync(period.payment_file_path)) {
+    return res.status(404).json({ error: 'Orijinal ödeme listesi dosyası bulunamadı.' });
+  }
+  const origName = period.payment_file_name || 'orijinal_odeme_listesi.xls';
+  res.setHeader('Content-Type', 'application/vnd.ms-excel');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="orijinal_odeme_listesi.xls"; filename*=UTF-8''${encodeURIComponent(origName)}`
+  );
+  res.sendFile(path.resolve(period.payment_file_path));
+});
+
 app.get('/api/admin/export', requireAdmin, (req, res) => {
   const mode = req.query.mode === 'entered_or_expected' ? 'entered_or_expected' : 'entered_or_zero';
   const periodId = req.query.periodId ? Number(req.query.periodId) : null;
