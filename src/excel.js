@@ -269,6 +269,7 @@ function importPaymentFile(
     expected: header.findIndex(
       (h) => h.includes('TOPLAM TUTAR') || h.includes('ÖDEME YAPILACAK TUTAR') || h.includes('ÖDENECEK TUTAR') || h === 'TUTAR'
     ),
+    entered: header.findIndex((h) => h === 'ÖDENEN TUTAR' || h === 'ODENEN TUTAR'),
   };
 
   if (col.name === -1 || col.expected === -1) {
@@ -369,6 +370,21 @@ function importPaymentFile(
       if (m.teacherId) matchedCount++;
 
       const prev = preservedByTc.get(studentKeyHash) || preservedByTc.get(studentKeyDisplay);
+      const expectedAmt = Math.round(toNumber(r[col.expected]) * 100) / 100;
+
+      let initialEntered = null;
+      let initialDekont = 0;
+      if (prev) {
+        initialEntered = prev.entered_amount;
+        initialDekont = prev.dekont_received;
+      } else if (col.entered >= 0 && r[col.entered] !== '' && r[col.entered] !== null && r[col.entered] !== undefined) {
+        let parsedEnt = Math.round(toNumber(r[col.entered]) * 100) / 100;
+        if (parsedEnt > expectedAmt) parsedEnt = expectedAmt;
+        if (parsedEnt >= 0) {
+          initialEntered = parsedEnt;
+          initialDekont = parsedEnt > 0 ? 1 : 0;
+        }
+      }
 
       insertStmt.run(
         targetPeriodId,
@@ -384,9 +400,9 @@ function importPaymentFile(
         col.paidDays >= 0 ? Number(r[col.paidDays]) || 0 : 0,
         col.absentDays >= 0 ? Number(r[col.absentDays]) || 0 : 0,
         col.pastPay >= 0 ? toNumber(r[col.pastPay]) : 0,
-        toNumber(r[col.expected]),
-        prev ? prev.entered_amount : null,
-        prev ? prev.dekont_received : 0,
+        expectedAmt,
+        initialEntered,
+        initialDekont,
         prev ? prev.teacher_note : '',
         m.teacherId,
         m.method,
@@ -400,10 +416,18 @@ function importPaymentFile(
 
     db.prepare(
       `UPDATE periods
-       SET payment_file_path = ?, payment_file_name = ?, expected_col_index = ?, total_row_excel_idx = ?,
+       SET payment_file_path = ?, payment_file_name = ?, expected_col_index = ?, entered_col_index = ?, total_row_excel_idx = ?,
            radgrid_file_name = COALESCE(NULLIF(?, ''), radgrid_file_name)
        WHERE id = ?`
-    ).run(filePath, originalName, col.expected, totalRowExcelIdx, radgridFileName, targetPeriodId);
+    ).run(
+      filePath,
+      originalName,
+      col.expected,
+      col.entered >= 0 ? col.entered : null,
+      totalRowExcelIdx,
+      radgridFileName,
+      targetPeriodId
+    );
 
     setSetting('period_title', finalPeriodName);
     db.exec('COMMIT');
@@ -452,7 +476,10 @@ function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' }
   const sheetName = wb.SheetNames[0];
   const ws = wb.Sheets[sheetName];
 
-  const colIdx = Number(period.expected_col_index ?? 9);
+  const colIdx =
+    period.entered_col_index !== null && period.entered_col_index !== undefined
+      ? Number(period.entered_col_index)
+      : Number(period.expected_col_index ?? 9);
   const colLetter = XLSX.utils.encode_col(colIdx);
 
   const payments = db
@@ -509,24 +536,27 @@ function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' }
 
 function generateSingleTemplateExcel() {
   const aoa = [
-    ['Çorum Mesleki Eğitim Merkezi - ARALIK / 2026 - ÖĞRENCİ ÖDEME LİSTESİ', '', '', '', '', ''],
-    ['', '', '', '', '', ''],
-    ['Sıra', 'İşletme Adı', 'Öğrenci No', 'Öğrenci Adı Soyadı', 'Öğretmen', 'Ödeme Yapılacak Tutar'],
-    [1, 'ÖRNEK OTOMOTİV SERVİSİ', '23079', 'Ali YILMAZ', 'Ahmet BAYRAK', 8422.65],
-    [2, 'ÖRNEK MAKİNA SANAYİ', '24365', 'Mehmet DEMİR', 'Ahmet BAYRAK', 14037.75],
-    ['', '', '', '', 'Genel Toplam:', '22.460,40'],
+    ['Çorum Mesleki Eğitim Merkezi - ARALIK / 2026 - ÖĞRENCİ ÖDEME LİSTESİ', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', ''],
+    ['Sıra', 'İşletme Adı', 'Öğrenci No', 'Öğrenci Adı Soyadı', 'Öğretmen', 'Ödeme Yapılacak Tutar', 'Ödenen Tutar'],
+    [1, 'ÖRNEK OTOMOTİV SERVİSİ', 24429, 'Ali YILMAZ', 'Ahmet BAYRAK', 8422.65, ''],
+    [2, 'ÖRNEK MAKİNA SANAYİ', 24365, 'Mehmet DEMİR', 'Ahmet BAYRAK', 14037.75, ''],
   ];
 
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!merges'] = [{ s: { c: 0, r: 0 }, e: { c: 5, r: 0 } }];
+  ws['!merges'] = [
+    { s: { c: 0, r: 0 }, e: { c: 6, r: 0 } },
+    { s: { c: 0, r: 1 }, e: { c: 6, r: 1 } },
+  ];
   ws['!cols'] = [
     { wch: 6 },
     { wch: 32 },
-    { wch: 16 },
+    { wch: 14 },
     { wch: 24 },
     { wch: 22 },
     { wch: 22 },
+    { wch: 16 },
   ];
   XLSX.utils.book_append_sheet(wb, ws, 'Öğrenci Ödeme Listesi');
   return XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });

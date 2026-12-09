@@ -56,6 +56,7 @@ db.exec(`
     payment_file_name TEXT DEFAULT '',
     payment_file_path TEXT DEFAULT '',
     expected_col_index INTEGER NOT NULL DEFAULT 9,
+    entered_col_index INTEGER,
     total_row_excel_idx INTEGER,
     is_active INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
@@ -92,6 +93,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(normalized_business);
   CREATE INDEX IF NOT EXISTS idx_teachers_token ON teachers(qr_token);
 `);
+
+const periodCols = db.prepare("PRAGMA table_info(periods)").all();
+if (!periodCols.some((c) => c.name === 'entered_col_index')) {
+  db.exec('ALTER TABLE periods ADD COLUMN entered_col_index INTEGER;');
+}
 
 // Migrate existing databases that lack payments.period_id or payments.tc_hash
 const payCols = db.prepare("PRAGMA table_info(payments)").all();
