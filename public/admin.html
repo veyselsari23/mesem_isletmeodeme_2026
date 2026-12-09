@@ -573,10 +573,13 @@
             <div>
               <h3 style="margin:0 0 4px; color:var(--danger);">Öğretmene Denk Gelmeyen (Hatalı / Eşleşmeyen) Kayıtlar</h3>
               <p class="desc" style="margin:0;">
-                Ödeme listesinde bulunup Dağılım Listesi (<code>RadGridExport.xls</code>) ile öğretmeni eşleştirilemeyen öğrenciler. Buradan doğrudan öğretmen atayabilirsiniz.
+                Yüklenen ödeme listesinde öğretmeni boş olan veya eşleşmeyen öğrenciler. Buradan doğrudan öğretmen atayabilirsiniz.
               </p>
             </div>
-            <button id="exportUnmatchedCsvBtn" type="button" class="btn btn-sm btn-outline">↓ Hatalı Kayıtları İndir (.csv)</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="exportUnmatchedPdfBtn" type="button" class="btn btn-sm btn-primary">📄 PDF Al</button>
+              <button id="exportUnmatchedCsvBtn" type="button" class="btn btn-sm btn-outline">↓ CSV İndir</button>
+            </div>
           </div>
         </div>
 
@@ -1157,6 +1160,80 @@
       a.download = 'hatali_eslesmeyen_kayitlar.csv';
       a.click();
       URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('exportUnmatchedPdfBtn').addEventListener('click', () => {
+      if (!lastUnmatchedRows.length) {
+        showToast('PDF alınacak hatalı kayıt yok.');
+        return;
+      }
+      const periodName = dashboardData?.periodTitle || 'Ödeme Listesi';
+      const searchVal = document.getElementById('unmatchedSearch').value.trim();
+      let totalExp = 0;
+      for (const p of lastUnmatchedRows) totalExp += Number(p.expected_amount || 0);
+
+      const rowsHtml = lastUnmatchedRows
+        .map(
+          (p, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-family:monospace;">${escapeHtml(p.tc_no || '-')}</td>
+            <td><strong>${escapeHtml(p.student_name)}</strong></td>
+            <td>${escapeHtml(p.business_name)}</td>
+            <td class="num">${fmtMoney(p.expected_amount)}</td>
+          </tr>`
+        )
+        .join('');
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Lütfen açılır pencereye (popup) izin verin.');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hatalı / Öğretmeni Eşleşmeyen Kayıtlar - ${escapeHtml(periodName)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 20px; font-size: 12px; }
+    h1 { font-size: 18px; margin: 0 0 4px; color: #b91c1c; }
+    .meta { color: #475569; font-size: 12px; margin-bottom: 14px; }
+    .summary { display: flex; gap: 18px; flex-wrap: wrap; background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; }
+    .num { text-align: right; white-space: nowrap; }
+    @media print { body { margin: 10mm; } }
+  </style>
+</head>
+<body>
+  <h1>Öğretmene Denk Gelmeyen (Hatalı) Kayıtlar Raporu</h1>
+  <div class="meta">
+    Liste: <strong>${escapeHtml(periodName)}</strong>
+    ${searchVal ? ` • Arama: <strong>${escapeHtml(searchVal)}</strong>` : ''} •
+    Tarih: ${new Date().toLocaleString('tr-TR')}
+  </div>
+  <div class="summary">
+    <div>Toplam Hatalı Kayıt: <strong>${lastUnmatchedRows.length}</strong></div>
+    <div>Toplam Ödenecek Tutar: <strong>${fmtMoney(totalExp)}</strong></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Öğrenci No</th>
+        <th>Öğrenci Adı Soyadı</th>
+        <th>İşletme Adı</th>
+        <th class="num">Ödenecek Tutar</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <script>window.onload = function() { window.print(); };<\/script>
+</body>
+</html>`);
+      win.document.close();
     });
 
     let lastReportData = null;
