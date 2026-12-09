@@ -433,40 +433,10 @@
           </form>
         </div>
 
-        <div class="two-col">
-          <div class="card panel">
-            <h3>Seçili Dönem İçin Dağılım Listesini Güncelle</h3>
-            <p class="desc">
-              <code>RadGridExport.xls</code> dosyasını yükleyin. Öğretmenler ve işletme eşleşmeleri buradan okunur. Mevcut öğretmenlerin sabit QR anahtarları korunur.
-            </p>
-            <div id="radgridInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
-            <form id="radgridForm" style="display:flex; flex-direction:column; gap:10px;">
-              <input id="radgridFile" type="file" accept=".xls,.xlsx" class="input" required />
-              <button type="submit" class="btn btn-primary">Dağılım Listesini Yükle</button>
-            </form>
-          </div>
-
-          <div class="card panel">
-            <h3>Seçili Dönem İçin Ödeme Listesini Güncelle</h3>
-            <p class="desc">
-              Ödenecek tutarların bulunduğu aylık <code>Ogrenci_odeme_listesi.xls</code> dosyasını yükleyin.
-            </p>
-            <div id="paymentFileInfo" style="font-size:12.5px; color:var(--muted); margin-bottom:12px;"></div>
-            <form id="paymentForm" style="display:flex; flex-direction:column; gap:10px;">
-              <input id="paymentFile" type="file" accept=".xls,.xlsx" class="input" required />
-              <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-                <input id="preserveEnteredCheck" type="checkbox" />
-                <span>Mevcut girilen tutarları T.C. Kimlik No ile koru</span>
-              </label>
-              <button type="submit" class="btn btn-primary">Ödeme Listesini Yükle</button>
-            </form>
-          </div>
-        </div>
-
         <div class="card panel">
-          <h3>3. Öğretmenlerin Girdiği Tutarlarla Ödeme Listesini İndir</h3>
+          <h3>Öğretmenlerin Girdiği Tutarlarla Ödeme Listesini İndir</h3>
           <p class="desc">
-            Yüklediğiniz orijinal öğrenci ödeme listesi korunarak, öğretmenlerin girdiği tutarlar <strong>"Ödeme Yapılan Toplam Tutar"</strong> sütununa işlenmiş halde <code>.xls</code> olarak indirilir.
+            Yüklediğiniz orijinal öğrenci ödeme listesi korunarak, öğretmenlerin girdiği tutarlar <strong>"Ödenen Tutar"</strong> sütununa işlenmiş halde <code>.xls</code> olarak indirilir.
           </p>
           <div style="display:flex; gap:12px; flex-wrap:wrap;">
             <a id="exportZeroBtn" href="/api/admin/export?mode=entered_or_zero" class="btn btn-success">
@@ -933,14 +903,6 @@
       document.getElementById('kpiExpectedMoney').textContent = fmtMoney(s.total_expected);
       document.getElementById('kpiEnteredMoney').textContent = fmtMoney(s.total_entered);
       document.getElementById('kpiTeachers').textContent = d.teacherCount || 0;
-
-      document.getElementById('radgridInfo').textContent = d.radgridFileName
-        ? `Son yüklenen: ${d.radgridFileName} (${d.radgridCount} öğrenci)`
-        : 'Henüz dosya yüklenmedi.';
-
-      document.getElementById('paymentFileInfo').textContent = d.paymentFileName
-        ? `Son yüklenen: ${d.paymentFileName} (${s.total_students || 0} kayıt)`
-        : 'Henüz dosya yüklenmedi.';
 
       document.getElementById('teacherKeysInfo').textContent = d.teacherKeysFileName
         ? `Son yüklenen anahtar tablosu: ${d.teacherKeysFileName} (${d.teacherCount || 0} aktif öğretmen)`
@@ -1662,44 +1624,6 @@
         document.getElementById('createPeriodForm').reset();
         document.getElementById('newPeriodSetActive').checked = true;
         showToast(`${data.periodTitle} oluşturuldu (${data.totalRows} öğrenci, ${data.matchedCount} eşleşti).`);
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    // Uploads
-    document.getElementById('radgridForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const file = document.getElementById('radgridFile').files[0];
-      if (!file) return;
-      const fd = new FormData();
-      fd.append('file', file);
-      if (selectedPeriodId) fd.append('periodId', String(selectedPeriodId));
-      try {
-        const res = await fetch('/api/admin/upload-radgrid', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Yükleme hatası');
-        showToast(`${data.studentCount} öğrenci ve ${data.teacherCount} öğretmen yüklendi.`);
-        await refreshAll();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const file = document.getElementById('paymentFile').files[0];
-      if (!file) return;
-      const fd = new FormData();
-      fd.append('file', file);
-      if (selectedPeriodId) fd.append('periodId', String(selectedPeriodId));
-      fd.append('preserveEntered', document.getElementById('preserveEnteredCheck').checked ? 'true' : 'false');
-      try {
-        const res = await fetch('/api/admin/upload-payment', { method: 'POST', body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Yükleme hatası');
-        showToast(`${data.totalRows} kayıt yüklendi (${data.matchedCount} eşleşti).`);
         await refreshAll();
       } catch (err) {
         showToast(err.message);
