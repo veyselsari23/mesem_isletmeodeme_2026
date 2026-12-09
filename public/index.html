@@ -176,10 +176,10 @@
       word-break: break-word;
     }
     .biz-name {
-      font-weight: 700;
-      font-size: 16px;
+      font-weight: 500;
+      font-size: 15.5px;
       line-height: 1.35;
-      color: var(--text);
+      color: #334155;
     }
     .biz-meta {
       font-size: 13px;
@@ -189,6 +189,20 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+    .biz-meta strong {
+      font-weight: 500;
+    }
+    .biz-card.open .biz-name {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .biz-card.open .biz-meta {
+      color: #334155;
+      font-weight: 500;
+    }
+    .biz-card.open .biz-meta strong {
+      font-weight: 700;
     }
     .biz-right {
       display: flex;
