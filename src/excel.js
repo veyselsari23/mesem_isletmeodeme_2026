@@ -3,6 +3,7 @@ const XLSX = require('xlsx');
 const {
   db,
   normalizeTr,
+  generateQrToken,
   getOrCreateTeacher,
   getSetting,
   setSetting,
@@ -562,6 +563,92 @@ function generateSingleTemplateExcel() {
   return XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });
 }
 
+function importTeacherKeysFile(filePath, originalName = 'Ogretmen_Anahtarlari.xls') {
+  const wb = XLSX.readFile(filePath);
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  if (rows.length < 2) {
+    throw new Error('Öğretmen anahtar tablosu boş veya geçersiz.');
+  }
+
+  let headerIdx = -1;
+  let colName = -1;
+  let colKey = -1;
+
+  for (let i = 0; i < Math.min(5, rows.length); i++) {
+    const h = rows[i].map((c) => normalizeTr(c));
+    const nIdx = h.findIndex((x) => x === 'ÖĞRETMEN' || x === 'OGRETMEN' || x.includes('ÖĞRETMEN ADI') || x.includes('AD SOYAD'));
+    const kIdx = h.findIndex(
+      (x) => x.includes('ANAHTAR') || x === 'KEY' || x === 'TOKEN' || x === 'KOD' || x.includes('QR') || x.includes('ŞİFRE')
+    );
+    if (nIdx >= 0 && kIdx >= 0) {
+      headerIdx = i;
+      colName = nIdx;
+      colKey = kIdx;
+      break;
+    }
+  }
+
+  if (headerIdx === -1) {
+    throw new Error('Tabloda "Öğretmen" ve "Anahtar" sütunları bulunamadı.');
+  }
+
+  const now = new Date().toISOString();
+  let created = 0;
+  let updated = 0;
+
+  db.exec('BEGIN');
+  try {
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      const name = String(r[colName] || '').trim();
+      if (!name) continue;
+      const norm = normalizeTr(name);
+      const rawKey = String(r[colKey] || '').trim();
+      const token = rawKey || generateQrToken();
+
+      // Check if another teacher already holds this token
+      const tokenOwner = db.prepare('SELECT id, normalized_name FROM teachers WHERE qr_token = ?').get(token);
+      if (tokenOwner && tokenOwner.normalized_name !== norm) {
+        throw new Error(`"${token}" anahtarı birden fazla öğretmene verilmiş. Her öğretmenin anahtarı benzersiz olmalıdır.`);
+      }
+
+      const existing = db.prepare('SELECT id FROM teachers WHERE normalized_name = ?').get(norm);
+      if (existing) {
+        db.prepare('UPDATE teachers SET name = ?, qr_token = ?, active = 1 WHERE id = ?').run(name, token, existing.id);
+        updated++;
+      } else {
+        db.prepare(
+          'INSERT INTO teachers (name, normalized_name, qr_token, active, created_at) VALUES (?, ?, ?, 1, ?)'
+        ).run(name, norm, token, now);
+        created++;
+      }
+    }
+
+    setSetting('teacher_keys_file_name', originalName);
+    setSetting('teacher_keys_imported_at', now);
+    db.exec('COMMIT');
+
+    return { created, updated, total: created + updated };
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+function generateTeacherKeysTemplateExcel() {
+  const aoa = [
+    ['Öğretmen', 'Anahtar'],
+    ['Ahmet BAYRAK', 'ahmet-2026-key1'],
+    ['Mustafa GEDİK', 'mustafa-2026-key2'],
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 26 }, { wch: 26 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Öğretmen Anahtarları');
+  return XLSX.write(wb, { type: 'buffer', bookType: 'biff8' });
+}
+
 module.exports = {
   importRadGridFile,
   importPaymentFile,
@@ -569,4 +656,6 @@ module.exports = {
   rematchPaymentsWithRadGrid,
   exportUpdatedPaymentExcel,
   generateSingleTemplateExcel,
+  importTeacherKeysFile,
+  generateTeacherKeysTemplateExcel,
 };

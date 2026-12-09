@@ -26,6 +26,8 @@ const {
   importBothFiles,
   exportUpdatedPaymentExcel,
   generateSingleTemplateExcel,
+  importTeacherKeysFile,
+  generateTeacherKeysTemplateExcel,
 } = require('./src/excel');
 
 const app = express();
@@ -515,6 +517,7 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
     detectedBaseUrl: getBaseUrl(req),
     lanIps: getLanIps().map((ip) => `http://${ip}:${PORT}`),
     dataEntryOpen: isDataEntryOpen(),
+    teacherKeysFileName: getSetting('teacher_keys_file_name', ''),
   });
 });
 
@@ -530,6 +533,29 @@ app.post('/api/admin/settings', requireAdmin, (req, res) => {
     publicBaseUrl: getSetting('public_base_url', ''),
     dataEntryOpen: isDataEntryOpen(),
   });
+});
+
+app.get('/api/admin/teacher-keys-template.xls', requireAdmin, (_req, res) => {
+  const buf = generateTeacherKeysTemplateExcel();
+  res.setHeader('Content-Type', 'application/vnd.ms-excel');
+  res.setHeader('Content-Disposition', 'attachment; filename="Ogretmen_Anahtar_Sablon.xls"');
+  res.send(buf);
+});
+
+app.post('/api/admin/upload-teacher-keys', requireAdmin, upload.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Dosya seçilmedi.' });
+  }
+  try {
+    const result = importTeacherKeysFile(req.file.path, req.file.originalname);
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Anahtar tablosu işlenemedi.' });
+  } finally {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlink(req.file.path, () => {});
+    }
+  }
 });
 
 app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req, res) => {
