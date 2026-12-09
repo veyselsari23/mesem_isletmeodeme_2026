@@ -345,7 +345,6 @@
         <button class="tab-btn" data-tab="reports" type="button">Raporlar &amp; Grafikler</button>
         <button class="tab-btn" data-tab="payments" type="button">Öğrenci Ödeme Listesi</button>
         <button class="tab-btn" data-tab="unmatched" type="button">Hatalı Kayıtlar <span id="unmatchedTabBadge" class="badge badge-danger hidden" style="margin-left:4px;">0</span></button>
-        <button class="tab-btn" data-tab="teachers" type="button">Öğretmenler &amp; QR Anahtarları</button>
         <button class="tab-btn" data-tab="settings" type="button">Ayarlar</button>
       </div>
 
@@ -596,20 +595,6 @@
         </div>
       </section>
 
-      <!-- TAB: Teachers & QR -->
-      <section id="tab-teachers" class="hidden">
-        <div class="toolbar no-print">
-          <form id="addTeacherForm" style="display:flex; gap:10px; flex:1; min-width:260px;">
-            <input id="newTeacherName" class="input" type="text" placeholder="Yeni öğretmen adı soyadı..." required />
-            <button type="submit" class="btn btn-primary">+ Öğretmen Ekle &amp; QR Üret</button>
-          </form>
-          <input id="teacherSearch" class="input" type="search" placeholder="Öğretmen ara..." style="max-width:240px;" />
-          <button id="printAllQrBtn" type="button" class="btn btn-outline">🖨 Tüm QR Kodlarını Yazdır</button>
-        </div>
-
-        <div id="teachersGrid" class="qr-grid"></div>
-      </section>
-
       <!-- TAB: Settings -->
       <section id="tab-settings" class="hidden">
         <div class="two-col">
@@ -651,21 +636,6 @@
           </form>
         </div>
       </section>
-    </div>
-  </div>
-
-  <!-- QR Modal -->
-  <div id="qrModal" class="modal-backdrop hidden no-print">
-    <div class="modal-box">
-      <h3 id="qrModalName" style="margin:0 0 6px;">Öğretmen</h3>
-      <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">Sabit Öğretmen Giriş QR Anahtarı</p>
-      <img id="qrModalImg" src="" alt="QR" style="width:240px; height:240px; border:1px solid var(--border); border-radius:12px; padding:8px; background:#fff;" />
-      <div id="qrModalUrl" style="font-size:12px; color:var(--muted); word-break:break-all; margin:12px 0;"></div>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-        <a id="qrModalDownload" href="#" download="qr.png" class="btn btn-primary btn-sm">PNG İndir</a>
-        <button id="qrModalCopy" type="button" class="btn btn-outline btn-sm">Linki Kopyala</button>
-        <button id="qrModalClose" type="button" class="btn btn-outline btn-sm">Kapat</button>
-      </div>
     </div>
   </div>
 
@@ -827,67 +797,6 @@
         sel.appendChild(opt);
       }
       sel.value = prev;
-
-      renderTeachers();
-    }
-
-    function renderTeachers() {
-      const grid = document.getElementById('teachersGrid');
-      const q = document.getElementById('teacherSearch').value.trim().toLocaleLowerCase('tr-TR');
-      grid.innerHTML = '';
-
-      const list = allTeachers.filter((t) => !q || t.name.toLocaleLowerCase('tr-TR').includes(q));
-      if (!list.length) {
-        grid.innerHTML = '<div class="card panel">Öğretmen bulunamadı.</div>';
-        return;
-      }
-
-      for (const t of list) {
-        const card = document.createElement('div');
-        card.className = 'card qr-card';
-        const qrImgUrl = `/api/admin/teachers/${t.id}/qr.png?v=${encodeURIComponent(t.qr_token)}`;
-        card.innerHTML = `
-          <div class="qr-card-top">
-            <div>
-              <div style="font-weight:700; font-size:15px;">${escapeHtml(t.name)}</div>
-              <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">
-                ${t.student_count} öğrenci • ${t.entered_count || 0} işlendi
-              </div>
-              <div style="font-size:12px; color:var(--muted);">
-                İşlenen: <strong style="color:var(--success)">${fmtMoney(t.total_entered)}</strong> / ${fmtMoney(t.total_expected)}
-              </div>
-            </div>
-            <span class="badge ${t.active ? 'badge-success' : 'badge-danger'}">${t.active ? 'Aktif' : 'Pasif'}</span>
-          </div>
-          <div class="qr-img-box">
-            <img src="${qrImgUrl}" alt="${escapeHtml(t.name)} QR" loading="lazy" />
-          </div>
-          <div style="font-size:11px; color:var(--muted); word-break:break-all; text-align:center;">
-            ${escapeHtml(t.qr_url)}
-          </div>
-          <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-primary" style="flex:1;" data-action="view">Büyüt / İndir</button>
-            <button type="button" class="btn btn-sm btn-outline" data-action="copy">Kopyala</button>
-            <button type="button" class="btn btn-sm btn-outline" data-action="toggle">${t.active ? 'Pasifleştir' : 'Aktifleştir'}</button>
-          </div>
-        `;
-
-        card.querySelector('[data-action="view"]').addEventListener('click', () => openQrModal(t, qrImgUrl));
-        card.querySelector('[data-action="copy"]').addEventListener('click', () => {
-          navigator.clipboard?.writeText(t.qr_url);
-          showToast('QR giriş bağlantısı kopyalandı.');
-        });
-        card.querySelector('[data-action="toggle"]').addEventListener('click', async () => {
-          await api(`/api/admin/teachers/${t.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ active: !t.active }),
-          });
-          await loadTeachers();
-          showToast('Öğretmen durumu güncellendi.');
-        });
-
-        grid.appendChild(card);
-      }
     }
 
     let pendingDeletePeriod = null;
@@ -1118,7 +1027,7 @@
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
-        ['overview', 'reports', 'payments', 'unmatched', 'teachers', 'settings'].forEach((id) => {
+        ['overview', 'reports', 'payments', 'unmatched', 'settings'].forEach((id) => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
         });
         if (tab === 'reports') loadReports();
@@ -1494,34 +1403,6 @@
     document.getElementById('paySearch').addEventListener('input', loadPayments);
     document.getElementById('payTeacherFilter').addEventListener('change', loadPayments);
     document.getElementById('payStatusFilter').addEventListener('change', loadPayments);
-    document.getElementById('teacherSearch').addEventListener('input', renderTeachers);
-
-    // Add teacher
-    document.getElementById('addTeacherForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('newTeacherName').value.trim();
-      if (!name) return;
-      try {
-        await api('/api/admin/teachers', {
-          method: 'POST',
-          body: JSON.stringify({ name }),
-        });
-        document.getElementById('newTeacherName').value = '';
-        await loadTeachers();
-        await loadDashboard();
-        showToast('Yeni öğretmen ve sabit QR anahtarı oluşturuldu.');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById('printAllQrBtn').addEventListener('click', () => window.print());
-    document.getElementById('qrModalClose').addEventListener('click', () => {
-      document.getElementById('qrModal').classList.add('hidden');
-    });
-    document.getElementById('qrModal').addEventListener('click', (e) => {
-      if (e.target.id === 'qrModal') document.getElementById('qrModal').classList.add('hidden');
-    });
 
     // Settings
     document.getElementById('baseUrlForm').addEventListener('submit', async (e) => {
