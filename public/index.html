@@ -68,10 +68,10 @@
     }
 
     .content {
-      padding: 14px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .summary-grid {
@@ -132,20 +132,24 @@
 
     .biz-card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
+      border: 1px solid #dbe4ee;
+      border-left: 4px solid var(--primary);
+      border-radius: 16px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
       overflow: hidden;
+    }
+    .biz-card.all-done {
+      border-left-color: var(--success);
     }
     .biz-header {
       width: 100%;
       background: transparent;
       border: none;
-      padding: 14px;
+      padding: 16px;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       text-align: left;
       cursor: pointer;
     }
@@ -160,15 +164,17 @@
     }
     .biz-name {
       font-weight: 700;
-      font-size: 15px;
+      font-size: 16px;
+      line-height: 1.35;
       color: var(--text);
     }
     .biz-meta {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
     }
     .biz-right {
@@ -195,27 +201,35 @@
       width: 100%;
       background: transparent;
       border: none;
-      border-bottom: 1px solid var(--border);
-      padding: 13px 14px;
+      border-bottom: 1px solid #e8eef5;
+      padding: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       text-align: left;
       cursor: pointer;
+    }
+    .student-row.is-paid {
+      background: #f4fbf6;
+    }
+    .student-row.is-partial {
+      background: #fffbeb;
     }
     .student-row:last-child { border-bottom: none; }
     .student-row:active { background: var(--surface-2); }
 
     .stu-name {
-      font-weight: 600;
-      font-size: 15px;
-      color: var(--text);
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.3;
+      color: #0f172a;
     }
     .stu-sub {
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-top: 2px;
+      font-size: 14px;
+      color: #475569;
+      margin-top: 5px;
+      line-height: 1.4;
     }
     .stu-amounts {
       text-align: right;
@@ -672,7 +686,7 @@
         const allDone = biz.completed_count === biz.students.length;
 
         const card = document.createElement('div');
-        card.className = `biz-card ${isOpen ? 'open' : ''}`;
+        card.className = `biz-card ${isOpen ? 'open' : ''} ${allDone ? 'all-done' : ''}`;
 
         const header = document.createElement('button');
         header.type = 'button';
@@ -735,27 +749,28 @@
 
         for (const st of filteredStudents) {
           const isEntered = st.entered_amount !== null && st.entered_amount !== undefined;
+          const isPartial = isEntered && Math.abs(Number(st.entered_amount) - Number(st.expected_amount)) >= 0.01;
           const row = document.createElement('div');
-          row.className = 'student-row';
+          row.className = `student-row ${isEntered ? (isPartial ? 'is-partial' : 'is-paid') : ''}`;
           row.style.cursor = 'pointer';
 
           let statusHtml = '';
           if (isEntered) {
-            const diff = Math.abs(Number(st.entered_amount) - Number(st.expected_amount));
             statusHtml = `
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="badge ${diff < 0.01 ? 'badge-success' : 'badge-warning'}">✓ ${fmtMoney(st.entered_amount)}</span>
-                <button type="button" class="btn btn-sm btn-danger-outline quick-cancel-btn" style="min-height:32px; padding:4px 8px; font-size:12px;">İptal</button>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                <span class="badge ${isPartial ? 'badge-warning' : 'badge-success'}" style="font-size:13px; padding:5px 10px;">✓ ${fmtMoney(st.entered_amount)}</span>
+                <button type="button" class="btn btn-sm btn-danger-outline quick-cancel-btn" style="min-height:30px; padding:3px 10px; font-size:12px;">İptal</button>
               </div>
             `;
           } else {
-            statusHtml = `<button type="button" class="btn btn-sm btn-success quick-pay-btn" style="min-height:36px; padding:6px 12px;">✓ Ödendi</button>`;
+            statusHtml = `<button type="button" class="btn btn-sm btn-success quick-pay-btn" style="min-height:40px; padding:8px 14px; font-size:14px;">✓ Ödendi</button>`;
           }
 
           row.innerHTML = `
             <div>
               <div class="stu-name">${escapeHtml(st.student_name)}</div>
-              <div class="stu-sub">Ödenecek: <strong>${fmtMoney(st.expected_amount)}</strong>${st.teacher_note ? ` • ${escapeHtml(st.teacher_note)}` : ''}</div>
+              <div class="stu-sub">Ödenecek: <strong style="color:#0f172a;">${fmtMoney(st.expected_amount)}</strong></div>
+              ${st.teacher_note ? `<div class="stu-sub" style="font-size:12.5px; color:var(--primary);">Not: ${escapeHtml(st.teacher_note)}</div>` : ''}
             </div>
             <div class="stu-amounts">
               ${statusHtml}
