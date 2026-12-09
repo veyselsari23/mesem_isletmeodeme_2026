@@ -136,10 +136,23 @@
       border-left: 4px solid var(--primary);
       border-radius: 16px;
       box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 14px;
+      scroll-margin-top: 76px;
+      transition: box-shadow 0.2s, border-color 0.2s;
       overflow: hidden;
+    }
+    .biz-card:last-child {
+      margin-bottom: 0;
+    }
+    .biz-card.open {
+      border-color: #93c5fd;
+      box-shadow: 0 8px 22px rgba(15, 76, 129, 0.12);
     }
     .biz-card.all-done {
       border-left-color: var(--success);
+    }
+    .biz-card.all-done.open {
+      border-color: #86efac;
     }
     .biz-header {
       width: 100%;
@@ -189,13 +202,27 @@
       color: var(--muted);
       transition: transform 0.15s;
     }
+    .biz-card.open .biz-header {
+      background: #f0f7ff;
+    }
+    .biz-card.all-done.open .biz-header {
+      background: #ecfdf5;
+    }
     .biz-card.open .chevron { transform: rotate(180deg); }
+
+    @keyframes bizSlideDown {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .student-list {
       border-top: 1px solid var(--border);
       display: none;
     }
-    .biz-card.open .student-list { display: block; }
+    .biz-card.open .student-list {
+      display: block;
+      animation: bizSlideDown 0.18s ease-out;
+    }
 
     .student-row {
       width: 100%;
@@ -470,7 +497,7 @@
           </div>
         </div>
 
-        <div id="businessList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        <div id="businessList" style="display: block;"></div>
       </main>
     </div>
   </div>
@@ -713,8 +740,16 @@
             card.classList.remove('open');
             openBusinesses.delete(biz.normalized_business);
           } else {
+            // Diğer açık işletmeleri kapatarak ekranın temiz kalmasını sağla
+            container.querySelectorAll('.biz-card.open').forEach((otherCard) => {
+              if (otherCard !== card) otherCard.classList.remove('open');
+            });
+            openBusinesses.clear();
             card.classList.add('open');
             openBusinesses.add(biz.normalized_business);
+            setTimeout(() => {
+              card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 40);
           }
         });
 
