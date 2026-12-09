@@ -598,7 +598,7 @@
       <!-- TAB: Payments Table -->
       <section id="tab-payments" class="hidden">
         <div class="toolbar">
-          <input id="paySearch" class="input" type="search" placeholder="Öğrenci, işletme, TC veya öğretmen ara..." />
+          <input id="paySearch" class="input" type="search" placeholder="Öğrenci, işletme, Öğr. No veya öğretmen ara..." />
           <select id="payTeacherFilter" class="select">
             <option value="">Tüm Öğretmenler</option>
             <option value="unmatched">Öğretmeni Atanmamış</option>
@@ -646,7 +646,7 @@
         </div>
 
         <div class="toolbar">
-          <input id="unmatchedSearch" class="input" type="search" placeholder="Öğrenci, işletme veya TC ara..." />
+          <input id="unmatchedSearch" class="input" type="search" placeholder="Öğrenci, işletme veya Öğr. No ara..." />
         </div>
 
         <div class="table-wrap">
@@ -654,7 +654,7 @@
             <thead>
               <tr>
                 <th>Sıra</th>
-                <th>T.C. Kimlik No</th>
+                <th>Öğrenci No</th>
                 <th>Öğrenci Adı Soyadı</th>
                 <th>İşletme Adı</th>
                 <th>Ödenecek Tutar</th>
@@ -1324,7 +1324,7 @@
         showToast('İndirilecek hatalı kayıt yok.');
         return;
       }
-      const header = ['Sıra', 'TC Kimlik No', 'Öğrenci Adı Soyadı', 'İşletme Adı', 'Ödenecek Tutar'];
+      const header = ['Sıra', 'Öğrenci No', 'Öğrenci Adı Soyadı', 'İşletme Adı', 'Ödenecek Tutar'];
       const csvRows = [header.join(';')].concat(
         lastUnmatchedRows.map((p) =>
           [

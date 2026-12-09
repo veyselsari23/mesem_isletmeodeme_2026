@@ -82,11 +82,11 @@ function importRadGridFile(filePath, originalName = 'RadGridExport.xls', { perio
 
       const businessName = colIdx.business >= 0 ? String(r[colIdx.business] || '').trim() : '';
 
-      // KVKK: Do not store student/business phone numbers, school IDs, or unmasked TC in DB
+      // KVKK: Do not store student/business phone numbers, school IDs, or unmasked TC in DB; keep ogr_no as unique key
       insertStmt.run(
         colIdx.tc >= 0 ? maskTc(String(r[colIdx.tc] || '').trim()) : '',
         '',
-        '',
+        colIdx.ogrNo >= 0 ? String(r[colIdx.ogrNo] || '').trim() : '',
         fullName,
         normalizeTr(fullName),
         colIdx.sinif >= 0 ? String(r[colIdx.sinif] || '').trim() : '',
@@ -257,6 +257,7 @@ function importPaymentFile(
     sira: header.findIndex((h) => h === 'SIRA'),
     business: header.findIndex((h) => h.includes('İŞLETME ADI') || h === 'İŞLETME' || h === 'ISLETME'),
     empCount: header.findIndex((h) => h.includes('ÇALIŞAN')),
+    ogrNo: header.findIndex((h) => h === 'ÖĞRENCİ NO' || h === 'OGRENCI NO' || h === 'ÖĞR.NO' || h === 'OGR.NO' || h.includes('ÖĞRENCİ NUMARA')),
     tc: header.findIndex((h) => h.includes('TC KİMLİK') || h.includes('T.C') || h === 'TC NO'),
     name: header.findIndex((h) => h.includes('ÖĞRENCİ ADI') || h.includes('AD SOYAD')),
     teacher: header.findIndex((h) => h === 'ÖĞRETMEN' || h === 'OGRETMEN' || h.includes('ÖĞRETMEN ADI')),
@@ -341,9 +342,10 @@ function importPaymentFile(
       if (!studentName) continue;
 
       const businessName = col.business >= 0 ? String(r[col.business] || '').trim() : '';
+      const ogrNo = col.ogrNo >= 0 ? String(r[col.ogrNo] || '').trim() : '';
       const tcNo = col.tc >= 0 ? String(r[col.tc] || '').trim() : '';
-      const tcMasked = maskTc(tcNo);
-      const tcHash = hashTc(tcNo);
+      const studentKeyDisplay = ogrNo || maskTc(tcNo);
+      const studentKeyHash = ogrNo ? `ogr:${ogrNo}` : hashTc(tcNo);
       const normName = normalizeTr(studentName);
       const normBiz = normalizeTr(businessName);
 
@@ -362,7 +364,7 @@ function importPaymentFile(
       }
       if (m.teacherId) matchedCount++;
 
-      const prev = preservedByTc.get(tcHash) || preservedByTc.get(tcMasked);
+      const prev = preservedByTc.get(studentKeyHash) || preservedByTc.get(studentKeyDisplay);
 
       insertStmt.run(
         targetPeriodId,
@@ -371,8 +373,8 @@ function importPaymentFile(
         businessName,
         normBiz,
         col.empCount >= 0 ? Number(r[col.empCount]) || 0 : 0,
-        tcMasked,
-        tcHash,
+        studentKeyDisplay,
+        studentKeyHash,
         studentName,
         normName,
         col.paidDays >= 0 ? Number(r[col.paidDays]) || 0 : 0,
@@ -505,9 +507,9 @@ function generateSingleTemplateExcel() {
   const aoa = [
     ['Çorum Mesleki Eğitim Merkezi - ARALIK / 2026 - ÖĞRENCİ ÖDEME LİSTESİ', '', '', '', '', ''],
     ['', '', '', '', '', ''],
-    ['Sıra', 'İşletme Adı', 'TC Kimlik No', 'Öğrenci Adı Soyadı', 'Öğretmen', 'Ödeme Yapılacak Tutar'],
-    [1, 'ÖRNEK OTOMOTİV SERVİSİ', '10***84', 'Ali YILMAZ', 'Ahmet BAYRAK', 8422.65],
-    [2, 'ÖRNEK MAKİNA SANAYİ', '23***94', 'Mehmet DEMİR', 'Ahmet BAYRAK', 14037.75],
+    ['Sıra', 'İşletme Adı', 'Öğrenci No', 'Öğrenci Adı Soyadı', 'Öğretmen', 'Ödeme Yapılacak Tutar'],
+    [1, 'ÖRNEK OTOMOTİV SERVİSİ', '23079', 'Ali YILMAZ', 'Ahmet BAYRAK', 8422.65],
+    [2, 'ÖRNEK MAKİNA SANAYİ', '24365', 'Mehmet DEMİR', 'Ahmet BAYRAK', 14037.75],
     ['', '', '', '', 'Genel Toplam:', '22.460,40'],
   ];
 
