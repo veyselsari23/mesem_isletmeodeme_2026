@@ -344,10 +344,14 @@ function importPaymentFile(
       const businessName = col.business >= 0 ? String(r[col.business] || '').trim() : '';
       const ogrNo = col.ogrNo >= 0 ? String(r[col.ogrNo] || '').trim() : '';
       const tcNo = col.tc >= 0 ? String(r[col.tc] || '').trim() : '';
-      const studentKeyDisplay = ogrNo || maskTc(tcNo);
-      const studentKeyHash = ogrNo ? `ogr:${ogrNo}` : hashTc(tcNo);
       const normName = normalizeTr(studentName);
       const normBiz = normalizeTr(businessName);
+      const studentKeyDisplay = ogrNo || maskTc(tcNo);
+      const studentKeyHash = ogrNo
+        ? `ogr:${ogrNo}`
+        : tcNo
+          ? hashTc(tcNo)
+          : `biz:${normBiz}|stu:${normName}`;
 
       let m;
       const directTeacherName = col.teacher >= 0 ? String(r[col.teacher] || '').trim() : '';
