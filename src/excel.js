@@ -16,11 +16,18 @@ const {
 function toNumber(val) {
   if (typeof val === 'number' && Number.isFinite(val)) return val;
   if (val === null || val === undefined || val === '') return 0;
-  let s = String(val).trim();
+  let s = String(val).replace(/[₺\s]|TL/gi, '').trim();
+  if (!s) return 0;
   if (s.includes(',') && s.includes('.')) {
-    s = s.replace(/\./g, '').replace(',', '.');
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
   } else if (s.includes(',')) {
     s = s.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, '');
   }
   const n = Number(s);
   return Number.isFinite(n) ? n : 0;
@@ -229,7 +236,7 @@ function importPaymentFile(
   originalName = 'Ogrenci_odeme_listesi.xls',
   { periodId = null, periodName = '', radgridFileName = '', setActive = true, preserveEntered = false } = {}
 ) {
-  const wb = XLSX.readFile(filePath);
+  const wb = XLSX.readFile(filePath, { raw: true });
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
   if (rows.length < 4) {
@@ -473,7 +480,7 @@ function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' }
     throw new Error('Seçili dönem için ödeme listesi dosyası bulunamadı.');
   }
 
-  const wb = XLSX.readFile(period.payment_file_path);
+  const wb = XLSX.readFile(period.payment_file_path, { raw: true });
   const sheetName = wb.SheetNames[0];
   const ws = wb.Sheets[sheetName];
 
@@ -564,7 +571,7 @@ function generateSingleTemplateExcel() {
 }
 
 function importTeacherKeysFile(filePath, originalName = 'Ogretmen_Anahtarlari.xls') {
-  const wb = XLSX.readFile(filePath);
+  const wb = XLSX.readFile(filePath, { raw: true });
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
   if (rows.length < 2) {
