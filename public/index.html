@@ -615,6 +615,13 @@
           </div>
         </div>
 
+        <div id="allDoneBanner" class="card hidden" style="padding:14px 16px; background:#ecfdf5; border:1px solid #86efac; color:#166534;">
+          <div style="font-size:14.5px; font-weight:700; margin-bottom:4px;">✓ Tüm Ödemeleriniz Tamamlandı</div>
+          <div style="font-size:13.5px; line-height:1.45;">
+            Okula uğradığınızda girdiğiniz verileri doğrulayan ödeme tutarları listesini imzalamayı unutmayınız.
+          </div>
+        </div>
+
         <div class="search-bar">
           <input id="searchInput" class="input" type="search" placeholder="İşletme veya öğrenci adı ara..." />
           <div class="filter-pills">
@@ -663,6 +670,19 @@
           <button id="sheetClearBtn" type="button" class="btn btn-danger-outline">Ödemeyi İptal Et</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- All Payments Completed Modal -->
+  <div id="allDoneModal" class="modal-backdrop hidden">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative; text-align:center;">
+      <button id="allDoneClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <div style="width:60px; height:60px; border-radius:999px; background:#dcfce7; color:#16a34a; display:flex; align-items:center; justify-content:center; margin:6px auto 12px; font-size:28px; font-weight:800;">✓</div>
+      <div style="font-size:18px; font-weight:800; color:#166534; margin-bottom:8px;">Tüm Ödemeleriniz Tamamlandı</div>
+      <p style="font-size:14.5px; line-height:1.55; color:var(--text); margin:0 0 18px;">
+        Tüm ödemeleriniz tamamlandı. Okula uğradığınızda girdiğiniz verileri doğrulayan ödeme tutarları listesini imzalamayı unutmayınız.
+      </p>
+      <button id="allDoneOk" type="button" class="btn btn-success" style="width:100%;">Tamam</button>
     </div>
   </div>
 
@@ -802,6 +822,7 @@
     }
 
     async function loadDashboard() {
+      const prevAllDone = !!(currentData && currentData.summary && currentData.summary.studentCount > 0 && currentData.summary.completedCount >= currentData.summary.studentCount);
       const q = selectedPeriodId ? `?periodId=${selectedPeriodId}` : '';
       const data = await apiFetch(`/api/teacher/me${q}`);
       currentData = data;
@@ -822,6 +843,12 @@
       document.getElementById('statDone').textContent = `${s.completedCount} / ${s.studentCount}`;
       document.getElementById('statEntered').textContent = fmtMoney(s.totalEntered);
       document.getElementById('statProgressFill').style.width = `${pct}%`;
+
+      const isAllDone = s.studentCount > 0 && s.completedCount >= s.studentCount;
+      document.getElementById('allDoneBanner').classList.toggle('hidden', !isAllDone);
+      if (isAllDone && !prevAllDone) {
+        document.getElementById('allDoneModal').classList.remove('hidden');
+      }
 
       renderBusinesses();
     }
@@ -1115,6 +1142,7 @@
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
+      currentData = null;
       setStoredToken('');
       await fetch('/api/teacher/logout', { method: 'POST' }).catch(() => {});
       showLogin();
@@ -1179,6 +1207,15 @@
     });
     document.getElementById('installGuideOk').addEventListener('click', () => {
       document.getElementById('installGuideModal').classList.add('hidden');
+    });
+    document.getElementById('allDoneClose').addEventListener('click', () => {
+      document.getElementById('allDoneModal').classList.add('hidden');
+    });
+    document.getElementById('allDoneOk').addEventListener('click', () => {
+      document.getElementById('allDoneModal').classList.add('hidden');
+    });
+    document.getElementById('allDoneModal').addEventListener('click', (e) => {
+      if (e.target.id === 'allDoneModal') document.getElementById('allDoneModal').classList.add('hidden');
     });
 
     document.getElementById('dismissInstallBtn').addEventListener('click', () => {
