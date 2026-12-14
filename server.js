@@ -329,6 +329,7 @@ app.post('/api/teacher/business-complete', (req, res) => {
     .prepare(
       `UPDATE payments
        SET entered_amount = expected_amount,
+           raw_entered_amount = expected_amount,
            dekont_received = 1,
            updated_at = ?,
            updated_by_teacher_id = ?
