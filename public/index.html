@@ -654,8 +654,12 @@
         <span class="expected-banner-val" id="sheetExpected">0,00 ₺</span>
       </div>
 
-      <button id="quickFullBtn" type="button" class="btn btn-success" style="width: 100%; margin-bottom: 14px;">
+      <button id="quickFullBtn" type="button" class="btn btn-success" style="width: 100%; margin-bottom: 10px;">
         ✓ Tamamını İşle (<span id="quickFullAmount">0,00 ₺</span>)
+      </button>
+
+      <button id="noDekontBtn" type="button" class="btn btn-outline" style="width: 100%; margin-bottom: 14px; border-color: #fcd34d; background: #fffbeb; color: #92400e;">
+        Dekont Yok (0,00 ₺ Kaydet)
       </button>
 
       <div class="field">
@@ -1078,6 +1082,19 @@
     document.getElementById('quickFullBtn').addEventListener('click', () => {
       if (!activeStudent) return;
       document.getElementById('sheetAmountInput').value = String(activeStudent.expected_amount || 0).replace('.', ',');
+    });
+
+    document.getElementById('noDekontBtn').addEventListener('click', () => {
+      if (!activeStudent) return;
+      document.getElementById('sheetAmountInput').value = '0';
+      savePayment(
+        {
+          entered_amount: 0,
+          dekont_received: false,
+          teacher_note: document.getElementById('sheetNoteInput').value,
+        },
+        'Dekont yok (0,00 ₺) olarak kaydedildi.'
+      );
     });
 
     document.getElementById('sheetSaveBtn').addEventListener('click', () => {
