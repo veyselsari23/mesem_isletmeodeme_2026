@@ -9,68 +9,311 @@
   <style>
     html, body {
       min-width: 1200px;
-    }
-    .admin-header {
-      background: #0f172a;
-      color: #fff;
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .admin-brand {
-      font-size: 18px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      background: #f4f7fb;
+      color: #0f172a;
     }
     .admin-container {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 20px 24px 48px;
+      padding: 22px 24px 48px;
+    }
+    /* Hero + Attached Tab Shell */
+    .hero-shell {
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(11, 25, 56, 0.08);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 22px;
+      background: #ffffff;
+    }
+    .hero-banner {
+      background: linear-gradient(135deg, #0b1938 0%, #10244d 58%, #163063 100%);
+      color: #ffffff;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      position: relative;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .hero-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hero-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(96, 165, 250, 0.45);
+      padding: 5px;
+      object-fit: contain;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hero-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .hero-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .hero-action-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .hero-action-link:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+    .hero-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 128px);
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .hero-stat-tile {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 70px;
+    }
+    .hero-stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+    .hero-stat-lbl {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
     }
     .tabs {
       display: flex;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      align-items: stretch;
+      background: #ffffff;
+      border-top: 1px solid #e6ecf5;
+      padding: 0 12px;
       overflow-x: auto;
     }
     .tab-btn {
       background: transparent;
       border: none;
       border-bottom: 3px solid transparent;
-      padding: 10px 16px;
+      padding: 13px 20px;
       font-weight: 600;
-      color: var(--muted);
+      font-size: 13.5px;
+      color: #475569;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover {
+      background: #f8fafc;
+      color: #0f172a;
     }
     .tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
+      color: #2563eb;
+      background: #eff6ff;
+      border-bottom-color: #2563eb;
+    }
+    .tab-ico {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .page-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .page-head-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .breadcrumb {
+      font-size: 12.5px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .breadcrumb strong {
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .summary-strip {
+      background: #ffffff;
+      border: 1px solid #e6ecf5;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .summary-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .summary-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #0b1938;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .summary-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+    .summary-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 2px;
+      flex-wrap: wrap;
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
       margin-bottom: 20px;
     }
     .kpi-card {
-      padding: 16px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid #e6ecf5;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .kpi-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #dbeafe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .kpi-circle.green {
+      background: #f0fdf4;
+      color: #16a34a;
+      border-color: #dcfce7;
+    }
+    .kpi-circle.amber {
+      background: #fffbeb;
+      color: #d97706;
+      border-color: #fef3c7;
     }
     .kpi-label {
-      font-size: 12.5px;
-      color: var(--muted);
-      font-weight: 600;
+      font-size: 11.5px;
+      color: #64748b;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
     .kpi-val {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
-      margin-top: 4px;
+      margin-top: 2px;
+      color: #0f172a;
+    }
+    .upload-hero-card {
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 60%);
+      border: 1px solid #dbeafe;
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.05);
     }
     .two-col {
       display: grid;
@@ -318,86 +561,170 @@
 
   <!-- Admin App -->
   <div id="adminApp" class="hidden">
-    <header class="admin-header no-print">
-      <div class="admin-brand">
-        <img src="/logo.png" alt="Çorum Mesem" style="width:32px; height:32px; object-fit:contain; background:#fff; padding:2px; border-radius:8px;" />
-        <span>Mesem Bilsis Dekont Takip Sistemi • Yönetim</span>
-        <span id="headerPeriodBadge" class="badge badge-info" style="background: rgba(255,255,255,0.15); color:#fff;"></span>
-        <span id="storageStatusBadge" class="badge hidden"></span>
-        <button id="headerLanBadge" type="button" class="badge badge-info hidden" title="Kopyalamak için tıklayın" style="background: rgba(34,197,94,0.22); color:#bbf7d0; border:1px solid rgba(34,197,94,0.35); cursor:pointer;"></button>
-      </div>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <a href="/" class="btn btn-sm btn-outline" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.25);">Mobil Görünüm</a>
-        <button id="adminLogoutBtn" class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.12); color:#fff; border-color:transparent;" type="button">Çıkış</button>
-      </div>
-    </header>
-
     <div class="admin-container">
+      <div class="hero-shell no-print">
+        <header class="hero-banner">
+          <div class="hero-left">
+            <img src="/logo.png" alt="Çorum Mesem" class="hero-avatar" />
+            <div>
+              <div class="hero-title-row">
+                <h1 class="hero-title">Mesem Bilsis Dekont Takip</h1>
+                <span class="hero-pill" style="background:#ffffff; color:#0b1938; border-color:#ffffff;">🛡️ Yönetim Paneli</span>
+              </div>
+              <div class="hero-meta-row">
+                <span id="headerPeriodBadge" class="hero-pill"></span>
+                <span id="storageStatusBadge" class="badge hidden"></span>
+                <span id="liveSyncBadge" class="hero-pill" style="background:rgba(34,197,94,0.16); border-color:rgba(74,222,128,0.35); color:#bbf7d0;">● Canlı Takip</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="hero-top-actions">
+              <button id="headerLanBadge" type="button" class="hero-action-link hidden" title="Kopyalamak için tıklayın" style="background: rgba(34,197,94,0.16); color:#bbf7d0; border-color: rgba(74,222,128,0.35);"></button>
+              <a href="/" class="hero-action-link">📱 Mobil Görünüm</a>
+              <button id="adminLogoutBtn" class="hero-action-link" type="button">🚪 Çıkış</button>
+            </div>
+            <div class="hero-stats-grid">
+              <div class="hero-stat-tile">
+                <div class="hero-stat-val" id="heroStatTotal">0</div>
+                <div class="hero-stat-lbl">👥 Toplam Öğrenci</div>
+              </div>
+              <div class="hero-stat-tile">
+                <div class="hero-stat-val" id="heroStatEntered">0</div>
+                <div class="hero-stat-lbl">✅ İşlenen</div>
+              </div>
+              <div class="hero-stat-tile">
+                <div class="hero-stat-val" id="heroStatPending">0</div>
+                <div class="hero-stat-lbl">⏳ Bekleyen</div>
+              </div>
+              <div class="hero-stat-tile">
+                <div class="hero-stat-val" id="heroStatTeachers">0</div>
+                <div class="hero-stat-lbl">👨‍🏫 Öğretmen</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="overview" type="button">
+            <span class="tab-ico">📁</span>
+            <span>Dosya Yükle &amp; İndir</span>
+          </button>
+          <button class="tab-btn" data-tab="reports" type="button">
+            <span class="tab-ico">📊</span>
+            <span>Raporlar &amp; Grafikler</span>
+          </button>
+          <button class="tab-btn" data-tab="payments" type="button">
+            <span class="tab-ico">💳</span>
+            <span>Öğrenci Ödeme Listesi</span>
+          </button>
+          <button class="tab-btn" data-tab="unmatched" type="button">
+            <span class="tab-ico">⚠️</span>
+            <span>Hatalı Kayıtlar <span id="unmatchedTabBadge" class="badge badge-danger hidden" style="margin-left:4px;">0</span></span>
+          </button>
+          <button class="tab-btn" data-tab="settings" type="button">
+            <span class="tab-ico">⚙️</span>
+            <span>Ayarlar</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="page-head-row no-print">
+        <h2 class="page-head-title" id="pageHeadTitle">Ödeme Yönetimi</h2>
+        <div class="breadcrumb">
+          <span>Mesem Bilsis</span>
+          <span>/</span>
+          <span>Yönetim Paneli</span>
+          <span>/</span>
+          <strong id="breadcrumbActive">Dosya Yükle &amp; İndir</strong>
+        </div>
+      </div>
+
       <div id="storageWarningBanner" class="card no-print hidden" style="padding:12px 16px; margin-bottom:14px; background:#fef2f2; border-color:#fecaca; color:#b91c1c; font-weight:600; font-size:13.5px;">
         ⚠️ DİKKAT: Railway Kalıcı Disk (Volume) bağlı değil! Sunucu yeniden başladığında verileriniz ve dosyalarınız silinebilir. Railway panelinden servisinize <code>/data</code> yolunda bir Volume bağlayın.
       </div>
-      <div class="card no-print" style="padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <strong style="font-size:14px;">Aktif Ödeme Listesi:</strong>
-          <span id="activeFileLabel" class="badge badge-info" style="font-size:13px; padding:5px 12px;">Yükleniyor...</span>
+
+      <div class="summary-strip no-print">
+        <div class="summary-strip-left">
+          <div class="summary-icon-box">📄</div>
+          <div>
+            <div class="summary-kicker">Aktif Ödeme Listesi</div>
+            <div class="summary-main">
+              <strong id="activeFileLabel" style="font-size:16px; color:#0f172a;">Yükleniyor...</strong>
+              <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success" style="min-height:30px; padding:4px 12px; border-radius:999px; font-size:12px;">🟢 Veri Girişi: AÇIK</button>
+            </div>
+          </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success">🟢 Veri Girişi: AÇIK</button>
-          <a id="headerOriginalLink" href="/api/admin/export-original" class="btn btn-sm btn-primary" style="box-shadow:0 2px 6px rgba(15,76,129,0.28);">📄 Orijinal Listeyi İndir</a>
-          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-success" style="box-shadow:0 2px 6px rgba(21,128,61,0.28);">✅ Doldurulmuş Listeyi İndir</a>
+          <a id="headerOriginalLink" href="/api/admin/export-original" class="btn btn-sm btn-outline" style="border-color:#cbd5e1;">📄 Orijinal Listeyi İndir</a>
+          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-primary" style="background:#2563eb;">✅ Doldurulmuş Listeyi İndir</a>
           <button id="deleteActiveListBtn" type="button" class="btn btn-sm btn-danger-outline hidden">🗑 Aktif Listeyi Sil</button>
         </div>
-      </div>
-
-      <div class="tabs no-print">
-        <button class="tab-btn active" data-tab="overview" type="button">Dosya Yükle &amp; İndir</button>
-        <button class="tab-btn" data-tab="reports" type="button">Raporlar &amp; Grafikler</button>
-        <button class="tab-btn" data-tab="payments" type="button">Öğrenci Ödeme Listesi</button>
-        <button class="tab-btn" data-tab="unmatched" type="button">Hatalı Kayıtlar <span id="unmatchedTabBadge" class="badge badge-danger hidden" style="margin-left:4px;">0</span></button>
-        <button class="tab-btn" data-tab="settings" type="button">Ayarlar</button>
       </div>
 
       <!-- TAB: Overview & Files -->
       <section id="tab-overview">
         <div class="kpi-grid">
           <div class="card kpi-card">
-            <div class="kpi-label">Toplam Öğrenci</div>
-            <div class="kpi-val" id="kpiTotalStu">0</div>
+            <div class="kpi-circle">👥</div>
+            <div>
+              <div class="kpi-label">Toplam Öğrenci</div>
+              <div class="kpi-val" id="kpiTotalStu">0</div>
+            </div>
           </div>
           <div class="card kpi-card">
-            <div class="kpi-label">Öğretmeni Eşleşen</div>
-            <div class="kpi-val" id="kpiMatched">0</div>
+            <div class="kpi-circle">🔗</div>
+            <div>
+              <div class="kpi-label">Öğretmeni Eşleşen</div>
+              <div class="kpi-val" id="kpiMatched">0</div>
+            </div>
           </div>
           <div class="card kpi-card">
-            <div class="kpi-label">Tutarı Girilen</div>
-            <div class="kpi-val" id="kpiEntered" style="color: var(--primary);">0</div>
+            <div class="kpi-circle">📝</div>
+            <div>
+              <div class="kpi-label">Tutarı Girilen</div>
+              <div class="kpi-val" id="kpiEntered" style="color: #2563eb;">0</div>
+            </div>
           </div>
           <div class="card kpi-card">
-            <div class="kpi-label">Beklenen Toplam</div>
-            <div class="kpi-val" id="kpiExpectedMoney">0,00 ₺</div>
+            <div class="kpi-circle amber">💰</div>
+            <div>
+              <div class="kpi-label">Beklenen Toplam</div>
+              <div class="kpi-val" id="kpiExpectedMoney">0,00 ₺</div>
+            </div>
           </div>
           <div class="card kpi-card">
-            <div class="kpi-label">İşlenen Toplam</div>
-            <div class="kpi-val" id="kpiEnteredMoney" style="color: var(--success);">0,00 ₺</div>
+            <div class="kpi-circle green">✅</div>
+            <div>
+              <div class="kpi-label">İşlenen Toplam</div>
+              <div class="kpi-val" id="kpiEnteredMoney" style="color: #16a34a;">0,00 ₺</div>
+            </div>
           </div>
           <div class="card kpi-card">
-            <div class="kpi-label">Aktif Öğretmen</div>
-            <div class="kpi-val" id="kpiTeachers">0</div>
+            <div class="kpi-circle">👨‍🏫</div>
+            <div>
+              <div class="kpi-label">Aktif Öğretmen</div>
+              <div class="kpi-val" id="kpiTeachers">0</div>
+            </div>
           </div>
         </div>
 
         <!-- Tek Dosya Yükleme -->
-        <div class="card panel" style="margin-bottom:20px; border-left: 4px solid var(--primary);">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
-            <h3 style="margin:0;">1. Öğrenci Ödeme Listesini Yükle</h3>
-            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline">📥 Örnek Şablon İndir (.xls)</a>
+        <div class="upload-hero-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+            <div>
+              <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#2563eb; margin-bottom:3px;">Yeni Dönem Başlat</div>
+              <h3 style="margin:0; font-size:17px;">1. Öğrenci Ödeme Listesini Yükle</h3>
+            </div>
+            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline" style="background:#fff;">📥 Örnek Şablon İndir (.xls)</a>
           </div>
-          <p class="desc">
+          <p class="desc" style="margin:0 0 14px; font-size:13.5px; color:#475569;">
             Diğer sistemden aldığınız ödeme listesini (<code>.xls</code> / <code>.xlsx</code>) yükleyin. Sistem doğrudan bu dosyayı aktif eder ve öğretmenlerin sahadan doldurmasını bekler.
           </p>
           <form id="createPeriodForm" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-            <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" style="flex:1; min-width:260px;" required />
-            <button type="submit" class="btn btn-primary">Dosyayı Yükle ve Aktif Et</button>
+            <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" style="flex:1; min-width:260px; background:#fff;" required />
+            <button type="submit" class="btn btn-primary" style="background:#2563eb;">Dosyayı Yükle ve Aktif Et</button>
           </form>
         </div>
       </section>
@@ -721,13 +1048,77 @@
       return data;
     }
 
+    let liveEventSource = null;
+    let liveRefreshTimer = null;
+
+    function startLiveEvents() {
+      if (liveEventSource) return;
+      const badge = document.getElementById('liveSyncBadge');
+      try {
+        liveEventSource = new EventSource('/api/admin/events');
+        liveEventSource.onopen = () => {
+          if (badge) {
+            badge.textContent = '● Canlı Takip';
+            badge.style.color = '#bbf7d0';
+          }
+        };
+        liveEventSource.onmessage = (ev) => {
+          let payload = {};
+          try { payload = JSON.parse(ev.data || '{}'); } catch {}
+          if (payload.type === 'payment') {
+            if (badge) badge.textContent = '🔄 Güncelleniyor...';
+            clearTimeout(liveRefreshTimer);
+            liveRefreshTimer = setTimeout(async () => {
+              try {
+                const activeEl = document.activeElement;
+                const editingPayment = activeEl && activeEl.closest && activeEl.closest('#paymentsTbody');
+                await Promise.all([loadDashboard(), loadReports(), loadUnmatched()]);
+                if (!editingPayment) {
+                  await loadPayments();
+                }
+                if (badge) {
+                  badge.textContent = '✓ Güncellendi';
+                  setTimeout(() => {
+                    if (badge) badge.textContent = '● Canlı Takip';
+                  }, 1800);
+                }
+              } catch {}
+            }, 350);
+          }
+        };
+        liveEventSource.onerror = () => {
+          if (badge) {
+            badge.textContent = '○ Bağlanıyor...';
+            badge.style.color = '#fde68a';
+          }
+        };
+      } catch {}
+    }
+
+    function stopLiveEvents() {
+      if (liveEventSource) {
+        liveEventSource.close();
+        liveEventSource = null;
+      }
+      clearTimeout(liveRefreshTimer);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !document.getElementById('adminApp').classList.contains('hidden')) {
+        loadDashboard();
+        loadReports();
+      }
+    });
+
     async function checkAuth() {
       const res = await api('/api/admin/me');
       if (res.authenticated) {
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('adminApp').classList.remove('hidden');
         await refreshAll();
+        startLiveEvents();
       } else {
+        stopLiveEvents();
         document.getElementById('adminApp').classList.add('hidden');
         document.getElementById('loginScreen').classList.remove('hidden');
       }
@@ -794,6 +1185,12 @@
       }
       document.getElementById('kpiTotalStu').textContent = s.total_students || 0;
       document.getElementById('kpiMatched').textContent = `${s.matched_students || 0} (${s.unmatched_students || 0} eşleşmedi)`;
+      const totalStuNum = Number(s.total_students || 0);
+      const enteredStuNum = Number(s.entered_count || 0);
+      document.getElementById('heroStatTotal').textContent = totalStuNum;
+      document.getElementById('heroStatEntered').textContent = enteredStuNum;
+      document.getElementById('heroStatPending').textContent = Math.max(0, totalStuNum - enteredStuNum);
+      document.getElementById('heroStatTeachers').textContent = d.teacherCount || 0;
       const unmBadge = document.getElementById('unmatchedTabBadge');
       const unmCount = Number(s.unmatched_students || 0);
       if (unmCount > 0) {
@@ -1100,11 +1497,20 @@
     });
 
     // Tabs
+    const TAB_LABELS = {
+      overview: 'Dosya Yükle & İndir',
+      reports: 'Raporlar & Grafikler',
+      payments: 'Öğrenci Ödeme Listesi',
+      unmatched: 'Hatalı Kayıtlar',
+      settings: 'Ayarlar',
+    };
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
+        const bc = document.getElementById('breadcrumbActive');
+        if (bc) bc.textContent = TAB_LABELS[tab] || 'Ödeme Yönetimi';
         ['overview', 'reports', 'payments', 'unmatched', 'settings'].forEach((id) => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
         });

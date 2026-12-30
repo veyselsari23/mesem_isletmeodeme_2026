@@ -51,6 +51,18 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // In-memory admin sessions (7 days)
 const adminSessions = new Map();
+const adminSseClients = new Set();
+
+function notifyAdminUpdate(type = 'payment') {
+  const payload = `data: ${JSON.stringify({ type, ts: Date.now() })}\n\n`;
+  for (const res of adminSseClients) {
+    try {
+      res.write(payload);
+    } catch {
+      adminSseClients.delete(res);
+    }
+  }
+}
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getLanIps() {
@@ -305,6 +317,7 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   ).run(enteredAmount, rawEnteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
 
   const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
+  notifyAdminUpdate('payment');
   res.json({ ok: true, payment: updated, capped });
 });
 
@@ -337,10 +350,35 @@ app.post('/api/teacher/business-complete', (req, res) => {
     )
     .run(now, teacher.id, teacher.id, period.id, normalizedBusiness);
 
+  notifyAdminUpdate('payment');
   res.json({ ok: true, updatedCount: info.changes });
 });
 
 // ==================== ADMIN ROUTES ====================
+
+app.get('/api/admin/events', requireAdmin, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+  res.write(`data: ${JSON.stringify({ type: 'connected', ts: Date.now() })}\n\n`);
+
+  adminSseClients.add(res);
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(keepAlive);
+      adminSseClients.delete(res);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    adminSseClients.delete(res);
+  });
+});
 
 app.get('/admin', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
