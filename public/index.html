@@ -585,6 +585,13 @@
     .hub-tile-isletme {
       background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
     }
+    .hub-tile-staj {
+      background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+    }
+    .hub-tile-wide {
+      grid-column: 1 / -1;
+      min-height: 98px;
+    }
     .hub-tile-top {
       display: flex;
       align-items: center;
@@ -797,6 +804,7 @@
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <select id="teacherPeriodSelect" class="hidden" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:600; max-width:130px;"></select>
+          <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
         </div>
       </header>
 
@@ -876,11 +884,19 @@
                 </div>
               </div>
             </button>
-          </div>
 
-          <div style="margin-top:auto; padding-top:16px; position:sticky; bottom:12px; z-index:20;">
-            <button id="logoutBtn" type="button" class="btn btn-danger-outline" style="width:100%; background:var(--surface); box-shadow:0 4px 14px rgba(15,23,42,0.08);">
-              🚪 Çıkış Yap
+            <button id="tileStaj" type="button" class="hub-tile hub-tile-staj hub-tile-wide">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">📓</span>
+                <span>Staj Dosyası Rehberi</span>
+              </div>
+              <div>
+                <div class="hub-tile-main">Staj Defterini Nasıl Doldururum?</div>
+                <div class="hub-tile-foot">
+                  <span>Doldurma Kılavuzu &amp; Örnek İş Yaprağı</span>
+                  <span class="hub-pill">İncele &amp; Paylaş</span>
+                </div>
+              </div>
             </button>
           </div>
         </div>
@@ -939,6 +955,95 @@
           <div id="guideActions" class="diagram-actions">
             <button id="guideDownloadBtn" type="button" class="btn btn-outline">📥 PDF İndir</button>
             <button id="guideWaBtn" type="button" class="btn btn-success" style="background:#16a34a;">📤 Paylaş</button>
+          </div>
+        </div>
+
+        <!-- Staj Defteri Doldurma Rehberi Alt Ekranı -->
+        <div id="stajView" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="subview-bar">
+            <button id="backFromStajBtn" type="button" class="btn-back">← Ana Sayfa</button>
+            <div class="subview-title">Staj Defteri Rehberi</div>
+          </div>
+
+          <div class="filter-pills">
+            <button id="stajTabGuide" class="pill active" type="button">📋 Doldurma Rehberi</button>
+            <button id="stajTabSample" class="pill" type="button">📝 Örnek İş Yaprağı</button>
+          </div>
+
+          <!-- Sekme 1: Doldurma Rehberi -->
+          <div id="stajGuidePanel" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="card" style="padding:12px 14px; background:#ecfdf5; border:1px solid #86efac; color:#14532d; font-size:13px; line-height:1.5;">
+              <strong>Önemli Kural:</strong> Staj dosyasında <strong>1. dönem 16 iş</strong> ve <strong>2. dönem 16 iş</strong> olmak üzere toplam <strong>32 iş</strong> yapılması gerekir. Her iş, iş yapraklarına ayrı ayrı, düzenli ve imzalı işlenmelidir.
+            </div>
+
+            <div class="card" style="padding:14px;">
+              <div style="font-size:14.5px; font-weight:800; color:#0f4c81; margin-bottom:8px;">1. Dosyanın Temel Bölümleri</div>
+              <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.55; display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Kapak ve Kimlik Bilgileri:</strong> Ad, soyad, okul no, alan/dal bilgisi ile işletme ünvanı, adresi ve usta öğretici bilgileri okunaklı yazılır.</li>
+                <li><strong>İş Yaprakları (Her Dönem 16 Yaprak):</strong> Üst kısma ilgili dönem, işin adı ve uygulama/çizim numarası yazılır.</li>
+                <li><strong>Uygulama ve Rapor Alanı:</strong> Kullanılan araç-gereçler, işlem basamakları ve güvenlik önlemleri kısa, net ve mesleki dille anlatılır.</li>
+                <li><strong>Tarih ve Süre Bilgileri:</strong> Başlama/bitiş saatleri ve süreler devam-devamsızlık kayıtlarıyla uyumlu olmalıdır.</li>
+                <li><strong>Değerlendirme ve İmzalar:</strong> Puanlama usta öğretici tarafından yapılır; öğrenci, usta öğretici ve koordinatör öğretmen imzaları tamamlanır.</li>
+              </ul>
+            </div>
+
+            <div class="card" style="padding:14px;">
+              <div style="font-size:14.5px; font-weight:800; color:#b91c1c; margin-bottom:8px;">2. Sık Yapılan Hatalar</div>
+              <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.55; display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Aynı ifadeyi her sayfaya yazmak:</strong> Her yaprakta farklı bir uygulama anlatılmalıdır.</li>
+                <li><strong>Daksil kullanmak:</strong> Resmî belgelerde daksil önerilmez; hata varsa üzeri tek çizgiyle çizilip doğrusu yanına yazılır.</li>
+                <li><strong>Eksik imza ve kaşe:</strong> Usta öğretici imzası veya işletme kaşesi eksik dosyalar teslim alınmayabilir.</li>
+              </ul>
+            </div>
+
+            <div class="card" style="padding:14px;">
+              <div style="font-size:14.5px; font-weight:800; color:#0f766e; margin-bottom:8px;">3. Teslim Öncesi Kontrol Listesi</div>
+              <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.55; display:flex; flex-direction:column; gap:4px;">
+                <li>✓ Kapak, öğrenci ve işletme bilgileri eksiksiz dolduruldu.</li>
+                <li>✓ 1. dönem 16, 2. dönem 16 (toplam 32) iş yaprağı tamamlandı.</li>
+                <li>✓ Başlama/bitiş tarih ve saatleri devam kayıtlarıyla uyumlu.</li>
+                <li>✓ Tüm yapraklarda işlem basamakları mesleki dille yazıldı.</li>
+                <li>✓ Tüm sayfalarda öğrenci, usta öğretici ve kaşe/imza kontrol edildi.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Sekme 2: Örnek İş Yaprağı (Orijinal PDF Sayfaları) -->
+          <div id="stajSamplePanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 1 / 6 • Bakır Kablolar ve RJ-12 Konektör Bağlantısı</div>
+              <img src="/staj-ornek-1.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 1" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 2 / 6 • Yazıcıların Bağlantısını ve Kurulumunu Yapmak</div>
+              <img src="/staj-ornek-2.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 2" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 3 / 6 • Periyodik Motor Yağı ve Yağ Filtresi Değişimi</div>
+              <img src="/staj-ornek-3.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 3" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 4 / 6 • Tek Anahtarlı Aydınlatma Devresi Kurulumu</div>
+              <img src="/staj-ornek-4.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 4" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 5 / 6 • Elektrik Ark Kaynağı ile Küt Ek Kaynağı</div>
+              <img src="/staj-ornek-5.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 5" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+            <div class="card" style="padding:10px; background:#fff;">
+              <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">Sayfa 6 / 6 • Kavela Bağlantılı Köşe Birleştirme</div>
+              <img src="/staj-ornek-6.png" loading="lazy" alt="Örnek İş Yaprağı Sayfa 6" style="width:100%; height:auto; display:block; border-radius:8px; border:1px solid #e2e8f0;" />
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+            <button id="stajShareAllBtn" type="button" class="btn btn-success" style="width:100%; background:#16a34a;">
+              📤 Rehberi Paylaş (2 PDF Birlikte)
+            </button>
+            <div class="sheet-row-btns">
+              <button id="stajShareOneBtn" type="button" class="btn btn-sm btn-outline" style="background:#fff;">📄 Doldurma Rehberi</button>
+              <button id="stajShareTwoBtn" type="button" class="btn btn-sm btn-outline" style="background:#fff;">📝 Örnek İş Yaprağı</button>
+            </div>
           </div>
         </div>
       </main>
@@ -1118,6 +1223,7 @@
       document.getElementById('hubView').classList.toggle('hidden', view !== 'hub');
       document.getElementById('paymentView').classList.toggle('hidden', view !== 'payment');
       document.getElementById('guideView').classList.toggle('hidden', view !== 'guide');
+      document.getElementById('stajView').classList.toggle('hidden', view !== 'staj');
       if (view === 'guide' && docKey) {
         renderGuideView(docKey);
       }
@@ -1334,10 +1440,13 @@
         list.className = 'student-list';
 
         const shareBar = document.createElement('div');
-        shareBar.style.cssText = 'padding: 10px 14px; background: #eff6ff; border-bottom: 1px solid #dbeafe; display:flex; justify-content:space-between; align-items:center; gap:8px;';
+        shareBar.style.cssText = 'padding: 12px 16px; background: #f0fdf4; border-bottom: 1px solid #bbf7d0; display:flex; justify-content:space-between; align-items:center; gap:10px;';
         shareBar.innerHTML = `
-          <span style="font-size:12.5px; color:#1e40af; font-weight:600;">Toplam: ${fmtMoney(biz.total_expected)}</span>
-          <button type="button" class="btn btn-sm btn-primary" style="min-height:34px; font-size:12.5px;">📤 Ödenecek Tutarları Paylaş</button>
+          <div style="font-size:13px; color:#166534; font-weight:600; line-height:1.3;">
+            <div>Toplam Ödenecek</div>
+            <div style="font-size:14.5px; font-weight:800;">${fmtMoney(biz.total_expected)}</div>
+          </div>
+          <button type="button" style="background:linear-gradient(135deg, #16a34a 0%, #22c55e 100%); color:#fff; border:none; border-radius:10px; min-height:40px; padding:8px 14px; font-size:13.5px; font-weight:600; box-shadow:0 3px 10px rgba(22,163,74,0.24); cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;">💬 Tutarları Mesaj At</button>
         `;
         shareBar.querySelector('button').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -2091,6 +2200,75 @@
 
     document.getElementById('backFromPaymentBtn').addEventListener('click', () => setActiveSubView('hub'));
     document.getElementById('backFromGuideBtn').addEventListener('click', () => setActiveSubView('hub'));
+    document.getElementById('tileStaj').addEventListener('click', () => setActiveSubView('staj'));
+    document.getElementById('backFromStajBtn').addEventListener('click', () => setActiveSubView('hub'));
+
+    document.getElementById('stajTabGuide').addEventListener('click', () => {
+      document.getElementById('stajTabGuide').classList.add('active');
+      document.getElementById('stajTabSample').classList.remove('active');
+      document.getElementById('stajGuidePanel').classList.remove('hidden');
+      document.getElementById('stajSamplePanel').classList.add('hidden');
+    });
+    document.getElementById('stajTabSample').addEventListener('click', () => {
+      document.getElementById('stajTabSample').classList.add('active');
+      document.getElementById('stajTabGuide').classList.remove('active');
+      document.getElementById('stajSamplePanel').classList.remove('hidden');
+      document.getElementById('stajGuidePanel').classList.add('hidden');
+    });
+
+    async function sharePdfFiles(docs, btn, fallbackTitle) {
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Hazırlanıyor...';
+      try {
+        if (navigator.share) {
+          const files = await Promise.all(
+            docs.map(async (d) => {
+              const res = await fetch(d.path, { cache: 'no-store' });
+              if (!res.ok) throw new Error('Belgeler alınamadı.');
+              const blob = await res.blob();
+              return new File([blob], d.filename, { type: 'application/pdf' });
+            })
+          );
+          if (navigator.canShare && navigator.canShare({ files })) {
+            await navigator.share({ files, title: fallbackTitle });
+            return;
+          }
+        }
+        const origin = window.location.protocol === 'https:' ? window.location.origin : 'https://mesemdekont.duckdns.org';
+        const msg = [
+          fallbackTitle,
+          ...docs.map((d) => `\n${d.label}:\n${origin}${d.path}`),
+        ].join('\n');
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        const origin = window.location.protocol === 'https:' ? window.location.origin : 'https://mesemdekont.duckdns.org';
+        const msg = [
+          fallbackTitle,
+          ...docs.map((d) => `\n${d.label}:\n${origin}${d.path}`),
+        ].join('\n');
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    const STAJ_DOCS = [
+      { path: '/Staj-Dosyasi-Doldurma-Rehberi.pdf', filename: 'MESEM-Staj-Dosyasi-Doldurma-Rehberi.pdf', label: 'Doldurma Rehberi' },
+      { path: '/Staj-Ornek-Is-Yapragi.pdf', filename: 'MESEM-Ornek-Is-Yapragi.pdf', label: 'Örnek İş Yaprağı' },
+    ];
+
+    document.getElementById('stajShareAllBtn').addEventListener('click', () => {
+      sharePdfFiles(STAJ_DOCS, document.getElementById('stajShareAllBtn'), 'MESEM Staj Dosyası Doldurma Rehberi');
+    });
+    document.getElementById('stajShareOneBtn').addEventListener('click', () => {
+      sharePdfFiles([STAJ_DOCS[0]], document.getElementById('stajShareOneBtn'), 'MESEM Staj Dosyası Doldurma Rehberi');
+    });
+    document.getElementById('stajShareTwoBtn').addEventListener('click', () => {
+      sharePdfFiles([STAJ_DOCS[1]], document.getElementById('stajShareTwoBtn'), 'MESEM Örnek İş Yaprağı');
+    });
 
     document.getElementById('guideDownloadBtn').addEventListener('click', async () => {
       const doc = DOC_CONFIG[activeGuideKey];
@@ -2128,7 +2306,8 @@
       const doc = DOC_CONFIG[activeGuideKey];
       if (!doc) return;
       const btn = document.getElementById('guideWaBtn');
-      const pdfUrl = `${window.location.origin}${doc.publicPath}`;
+      const shareOrigin = window.location.protocol === 'https:' ? window.location.origin : 'https://mesemdekont.duckdns.org';
+      const pdfUrl = `${shareOrigin}${doc.publicPath}`;
       const origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Hazırlanıyor...';
@@ -2147,11 +2326,11 @@
             return;
           }
         }
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF): ' + pdfUrl)}`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF)\n' + pdfUrl)}`;
         window.open(waUrl, '_blank', 'noopener');
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF): ' + pdfUrl)}`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF)\n' + pdfUrl)}`;
         window.open(waUrl, '_blank', 'noopener');
       } finally {
         btn.disabled = false;

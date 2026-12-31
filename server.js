@@ -62,6 +62,14 @@ const DOWNLOADABLE_DOCS = {
     file: 'E-MESEM-Isletme-Onay-Kilavuzu.pdf',
     downloadName: 'E-MESEM-Isletme-Onay-Sureci.pdf',
   },
+  'staj-rehberi': {
+    file: 'Staj-Dosyasi-Doldurma-Rehberi.pdf',
+    downloadName: 'MESEM-Staj-Dosyasi-Doldurma-Rehberi.pdf',
+  },
+  'staj-ornek-yaprak': {
+    file: 'Staj-Ornek-Is-Yapragi.pdf',
+    downloadName: 'MESEM-Ornek-Is-Yapragi.pdf',
+  },
 };
 
 app.get('/download/:docKey', (req, res) => {
