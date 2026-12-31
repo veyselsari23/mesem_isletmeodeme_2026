@@ -93,6 +93,26 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_payments_teacher ON payments(teacher_id);
   CREATE INDEX IF NOT EXISTS idx_payments_business ON payments(normalized_business);
   CREATE INDEX IF NOT EXISTS idx_teachers_token ON teachers(qr_token);
+
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    actor_type TEXT NOT NULL,
+    actor_id INTEGER,
+    actor_name TEXT NOT NULL,
+    action TEXT NOT NULL,
+    category TEXT NOT NULL,
+    target_type TEXT DEFAULT '',
+    target_id TEXT DEFAULT '',
+    summary TEXT NOT NULL,
+    details TEXT DEFAULT '',
+    ip TEXT DEFAULT ''
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_audit_created_at ON audit_logs(created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_audit_actor_type ON audit_logs(actor_type);
+  CREATE INDEX IF NOT EXISTS idx_audit_category ON audit_logs(category);
+  CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs(action);
 `);
 
 const periodCols = db.prepare("PRAGMA table_info(periods)").all();
@@ -262,6 +282,46 @@ function getOrCreateTeacher(name) {
   return db.prepare('SELECT * FROM teachers WHERE id = ?').get(info.lastInsertRowid);
 }
 
+function logAudit({
+  actorType = 'system',
+  actorId = null,
+  actorName = 'Sistem',
+  action = 'unknown',
+  category = 'system',
+  targetType = '',
+  targetId = '',
+  summary = '',
+  details = null,
+  ip = '',
+} = {}) {
+  try {
+    const now = new Date().toISOString();
+    let detailsStr = '';
+    if (details !== null && details !== undefined) {
+      detailsStr = typeof details === 'string' ? details : JSON.stringify(details);
+    }
+    db.prepare(
+      `INSERT INTO audit_logs
+       (created_at, actor_type, actor_id, actor_name, action, category, target_type, target_id, summary, details, ip)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      now,
+      String(actorType || 'system'),
+      actorId !== null && actorId !== undefined ? Number(actorId) : null,
+      String(actorName || 'Sistem'),
+      String(action || 'unknown'),
+      String(category || 'system'),
+      String(targetType || ''),
+      targetId !== null && targetId !== undefined ? String(targetId) : '',
+      String(summary || ''),
+      detailsStr,
+      String(ip || '')
+    );
+  } catch (err) {
+    console.error('Audit log yazma hatası:', err.message);
+  }
+}
+
 module.exports = {
   db,
   DATA_DIR,
@@ -279,4 +339,5 @@ module.exports = {
   isDataEntryOpen,
   maskTc,
   hashTc,
+  logAudit,
 };

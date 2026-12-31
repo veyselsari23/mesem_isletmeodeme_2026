@@ -21,6 +21,7 @@ const {
   getPeriodById,
   resolveUploadFilePath,
   isDataEntryOpen,
+  logAudit,
 } = require('./src/db');
 const {
   importRadGridFile,
@@ -38,6 +39,18 @@ const PORT = Number(process.env.PORT) || 3100;
 
 function compareTr(a, b) {
   return String(a || '').localeCompare(String(b || ''), 'tr-TR', { sensitivity: 'base' });
+}
+
+function getClientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (fwd) return String(fwd).split(',')[0].trim();
+  const raw = req.ip || req.socket?.remoteAddress || '';
+  return String(raw).replace(/^::ffff:/, '');
+}
+
+function audit(req, payload) {
+  logAudit({ ...payload, ip: getClientIp(req) });
+  notifyAdminUpdate('audit_log');
 }
 
 app.use(express.json());
@@ -86,6 +99,18 @@ const DOWNLOADABLE_DOCS = {
 app.get('/download/:docKey', (req, res) => {
   const doc = DOWNLOADABLE_DOCS[req.params.docKey];
   if (!doc) return res.status(404).json({ error: 'Belge bulunamadı.' });
+  const teacher = getTeacherFromRequest(req);
+  audit(req, {
+    actorType: teacher ? 'teacher' : 'system',
+    actorId: teacher ? teacher.id : null,
+    actorName: teacher ? teacher.name : 'Misafir / Bağlantı',
+    action: 'doc.download',
+    category: 'file',
+    targetType: 'document',
+    targetId: req.params.docKey,
+    summary: `Belge indirildi: ${doc.downloadName}`,
+    details: { docKey: req.params.docKey, file: doc.downloadName },
+  });
   const filePath = path.join(__dirname, 'public', doc.file);
   res.setHeader('Content-Type', 'application/octet-stream');
   res.setHeader('Content-Disposition', `attachment; filename="${doc.downloadName}"`);
@@ -205,6 +230,15 @@ app.post('/api/teacher/auth', (req, res) => {
     if (teacher) break;
   }
   if (!teacher) {
+    audit(req, {
+      actorType: 'teacher',
+      actorName: 'Bilinmeyen Öğretmen',
+      action: 'teacher.login_failed',
+      category: 'auth',
+      targetType: 'teacher',
+      summary: 'Başarısız öğretmen QR girişi denemesi',
+      details: { tokenPreview: rawToken.slice(0, 12) },
+    });
     return res.status(401).json({ error: 'Geçersiz veya pasif QR anahtarı.' });
   }
   res.cookie('teacher_token', teacher.qr_token, {
@@ -212,13 +246,36 @@ app.post('/api/teacher/auth', (req, res) => {
     sameSite: 'lax',
     path: '/',
   });
+  audit(req, {
+    actorType: 'teacher',
+    actorId: teacher.id,
+    actorName: teacher.name,
+    action: 'teacher.login',
+    category: 'auth',
+    targetType: 'teacher',
+    targetId: teacher.id,
+    summary: `${teacher.name} sisteme giriş yaptı`,
+  });
   res.json({
     dataEntryOpen: true,
     teacher: { id: teacher.id, name: teacher.name, qr_token: teacher.qr_token },
   });
 });
 
-app.post('/api/teacher/logout', (_req, res) => {
+app.post('/api/teacher/logout', (req, res) => {
+  const teacher = getTeacherFromRequest(req);
+  if (teacher) {
+    audit(req, {
+      actorType: 'teacher',
+      actorId: teacher.id,
+      actorName: teacher.name,
+      action: 'teacher.logout',
+      category: 'auth',
+      targetType: 'teacher',
+      targetId: teacher.id,
+      summary: `${teacher.name} sistemden çıkış yaptı`,
+    });
+  }
   res.clearCookie('teacher_token', { path: '/' });
   res.json({ ok: true });
 });
@@ -380,6 +437,33 @@ app.post('/api/teacher/payment/:id', (req, res) => {
   ).run(enteredAmount, rawEnteredAmount, dekontReceived, teacherNote, now, teacher.id, paymentId);
 
   const updated = db.prepare('SELECT * FROM payments WHERE id = ?').get(paymentId);
+  const amountLabel =
+    enteredAmount === null
+      ? 'Temizlendi (-)'
+      : enteredAmount === 0
+      ? 'Dekont Yok (0,00 ₺)'
+      : `${enteredAmount.toFixed(2)} ₺`;
+  audit(req, {
+    actorType: 'teacher',
+    actorId: teacher.id,
+    actorName: teacher.name,
+    action: 'payment.update',
+    category: 'payment',
+    targetType: 'payment',
+    targetId: paymentId,
+    summary: `${teacher.name}: ${payment.student_name} (${payment.business_name}) → ${amountLabel}`,
+    details: {
+      periodId: payment.period_id,
+      student: payment.student_name,
+      business: payment.business_name,
+      expectedAmount: payment.expected_amount,
+      previousAmount: payment.entered_amount,
+      newAmount: enteredAmount,
+      rawEnteredAmount,
+      capped,
+      note: teacherNote || null,
+    },
+  });
   notifyAdminUpdate('payment');
   res.json({ ok: true, payment: updated, capped });
 });
@@ -414,6 +498,22 @@ app.post('/api/teacher/business-complete', (req, res) => {
     .run(now, teacher.id, teacher.id, period.id, normalizedBusiness);
 
   notifyAdminUpdate('payment');
+  audit(req, {
+    actorType: 'teacher',
+    actorId: teacher.id,
+    actorName: teacher.name,
+    action: 'business.complete',
+    category: 'payment',
+    targetType: 'business',
+    targetId: normalizedBusiness,
+    summary: `${teacher.name}: "${normalizedBusiness}" işletmesinde ${info.changes} öğrenciyi tam ödendi olarak işaretledi`,
+    details: {
+      periodId: period.id,
+      periodName: period.name,
+      business: normalizedBusiness,
+      updatedCount: info.changes,
+    },
+  });
   res.json({ ok: true, updatedCount: info.changes });
 });
 
@@ -458,6 +558,14 @@ app.post('/api/admin/login', (req, res) => {
   const password = String(req.body?.password || '');
   const stored = getSetting('admin_password_hash');
   if (!verifyPassword(password, stored)) {
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.login_failed',
+      category: 'auth',
+      targetType: 'admin',
+      summary: 'Başarısız yönetici girişi denemesi (hatalı şifre)',
+    });
     return res.status(401).json({ error: 'Hatalı yönetici şifresi.' });
   }
   const sid = crypto.randomBytes(24).toString('hex');
@@ -468,12 +576,30 @@ app.post('/api/admin/login', (req, res) => {
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.login',
+    category: 'auth',
+    targetType: 'admin',
+    summary: 'Yönetici panele giriş yaptı',
+  });
   res.json({ ok: true });
 });
 
 app.post('/api/admin/logout', (req, res) => {
   const sid = req.cookies.admin_session;
-  if (sid) adminSessions.delete(sid);
+  if (sid) {
+    adminSessions.delete(sid);
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.logout',
+      category: 'auth',
+      targetType: 'admin',
+      summary: 'Yönetici panelden çıkış yaptı',
+    });
+  }
   res.clearCookie('admin_session', { path: '/' });
   res.json({ ok: true });
 });
@@ -488,6 +614,14 @@ app.post('/api/admin/change-password', requireAdmin, (req, res) => {
     return res.status(400).json({ error: 'Yeni şifre en az 4 karakter olmalıdır.' });
   }
   setSetting('admin_password_hash', hashPassword(newPassword));
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.password_change',
+    category: 'settings',
+    targetType: 'admin',
+    summary: 'Yönetici şifresi değiştirildi',
+  });
   res.json({ ok: true });
 });
 
@@ -544,6 +678,22 @@ app.post(
             periodName,
             setActive,
           });
+      audit(req, {
+        actorType: 'admin',
+        actorName: 'Yönetici (Admin)',
+        action: 'admin.period_create',
+        category: 'period',
+        targetType: 'period',
+        targetId: result.periodId || '',
+        summary: `Yeni dönem oluşturuldu: ${periodName || payFile.originalname} (${result.totalRows || result.matched || 0} kayıt)`,
+        details: {
+          periodName: periodName || payFile.originalname,
+          paymentFile: payFile.originalname,
+          radgridFile: radFile ? radFile.originalname : null,
+          setActive,
+          result,
+        },
+      });
       res.json({ ok: true, ...result });
     } catch (err) {
       res.status(400).json({ error: err.message || 'Dönem oluşturulamadı.' });
@@ -565,6 +715,16 @@ app.post('/api/admin/periods/:id/activate', requireAdmin, (req, res) => {
     db.prepare('UPDATE periods SET is_active = 1 WHERE id = ?').run(id);
     setSetting('period_title', period.name);
     db.exec('COMMIT');
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.period_activate',
+      category: 'period',
+      targetType: 'period',
+      targetId: id,
+      summary: `Aktif dönem değiştirildi: ${period.name}`,
+      details: { periodId: id, periodName: period.name },
+    });
     res.json({ ok: true, period });
   } catch (err) {
     db.exec('ROLLBACK');
@@ -596,6 +756,17 @@ app.delete('/api/admin/periods/:id', requireAdmin, (req, res) => {
     if (fileToRemove) {
       fs.unlink(fileToRemove, () => {});
     }
+
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.period_delete',
+      category: 'period',
+      targetType: 'period',
+      targetId: id,
+      summary: `Dönem silindi: ${period.name}`,
+      details: { periodId: id, periodName: period.name, paymentFile: period.payment_file_name },
+    });
 
     res.json({ ok: true });
   } catch (err) {
@@ -649,12 +820,32 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/settings', requireAdmin, (req, res) => {
+  const changes = {};
   if (req.body?.publicBaseUrl !== undefined) {
-    setSetting('public_base_url', String(req.body.publicBaseUrl || '').trim());
+    const val = String(req.body.publicBaseUrl || '').trim();
+    setSetting('public_base_url', val);
+    changes.publicBaseUrl = val;
   }
   if (typeof req.body?.dataEntryOpen === 'boolean') {
     setSetting('data_entry_open', req.body.dataEntryOpen ? '1' : '0');
+    changes.dataEntryOpen = req.body.dataEntryOpen;
   }
+  const summaryParts = [];
+  if (typeof changes.dataEntryOpen === 'boolean') {
+    summaryParts.push(changes.dataEntryOpen ? 'Veri girişi AÇILDI' : 'Veri girişi KAPATILDI');
+  }
+  if (changes.publicBaseUrl !== undefined) {
+    summaryParts.push(`Genel URL güncellendi (${changes.publicBaseUrl || 'otomatik'})`);
+  }
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.settings_update',
+    category: 'settings',
+    targetType: 'settings',
+    summary: summaryParts.length ? summaryParts.join(' • ') : 'Sistem ayarları güncellendi',
+    details: changes,
+  });
   res.json({
     ok: true,
     publicBaseUrl: getSetting('public_base_url', ''),
@@ -675,6 +866,15 @@ app.post('/api/admin/upload-teacher-keys', requireAdmin, upload.single('file'), 
   }
   try {
     const result = importTeacherKeysFile(req.file.path, req.file.originalname);
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.upload_teacher_keys',
+      category: 'file',
+      targetType: 'teacher',
+      summary: `Öğretmen anahtar tablosu yüklendi: ${req.file.originalname}`,
+      details: { fileName: req.file.originalname, ...result },
+    });
     res.json({ ok: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Anahtar tablosu işlenemedi.' });
@@ -692,6 +892,16 @@ app.post('/api/admin/upload-radgrid', requireAdmin, upload.single('file'), (req,
   try {
     const periodId = req.body?.periodId ? Number(req.body.periodId) : null;
     const result = importRadGridFile(req.file.path, req.file.originalname, { periodId });
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.upload_radgrid',
+      category: 'file',
+      targetType: 'period',
+      targetId: periodId || '',
+      summary: `RadGrid öğrenci dosyası yüklendi: ${req.file.originalname}`,
+      details: { fileName: req.file.originalname, periodId, ...result },
+    });
     res.json({ ok: true, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message || 'Dosya işlenemedi.' });
@@ -714,6 +924,16 @@ app.post('/api/admin/upload-payment', requireAdmin, upload.single('file'), (req,
       periodId,
       periodName,
       preserveEntered,
+    });
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.upload_payment',
+      category: 'file',
+      targetType: 'period',
+      targetId: result.periodId || periodId || '',
+      summary: `Ödeme listesi yüklendi: ${req.file.originalname}`,
+      details: { fileName: req.file.originalname, periodId, periodName, preserveEntered, ...result },
     });
     res.json({ ok: true, ...result });
   } catch (err) {
@@ -753,6 +973,16 @@ app.post('/api/admin/teachers', requireAdmin, (req, res) => {
   }
   const teacher = getOrCreateTeacher(name);
   const baseUrl = getBaseUrl(req);
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.teacher_create',
+    category: 'teacher',
+    targetType: 'teacher',
+    targetId: teacher?.id || '',
+    summary: `Öğretmen eklendi: ${teacher?.name || name}`,
+    details: { teacherId: teacher?.id, name: teacher?.name || name },
+  });
   res.json({
     ok: true,
     teacher: { ...teacher, qr_url: `${baseUrl}/t/${teacher.qr_token}` },
@@ -771,6 +1001,22 @@ app.patch('/api/admin/teachers/:id', requireAdmin, (req, res) => {
     db.prepare('UPDATE teachers SET name = ? WHERE id = ?').run(String(req.body.name).trim(), id);
   }
   const updated = db.prepare('SELECT * FROM teachers WHERE id = ?').get(id);
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.teacher_update',
+    category: 'teacher',
+    targetType: 'teacher',
+    targetId: id,
+    summary: `Öğretmen güncellendi: ${updated.name} (${updated.active ? 'Aktif' : 'Pasif'})`,
+    details: {
+      teacherId: id,
+      previousName: teacher.name,
+      newName: updated.name,
+      previousActive: Boolean(teacher.active),
+      newActive: Boolean(updated.active),
+    },
+  });
   res.json({ ok: true, teacher: updated });
 });
 
@@ -782,6 +1028,16 @@ app.post('/api/admin/teachers/:id/regenerate-qr', requireAdmin, (req, res) => {
   const newToken = generateQrToken();
   db.prepare('UPDATE teachers SET qr_token = ? WHERE id = ?').run(newToken, id);
   const baseUrl = getBaseUrl(req);
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.teacher_qr_regen',
+    category: 'teacher',
+    targetType: 'teacher',
+    targetId: id,
+    summary: `Öğretmen QR anahtarı yenilendi: ${teacher.name}`,
+    details: { teacherId: id, teacherName: teacher.name },
+  });
   res.json({
     ok: true,
     qr_token: newToken,
@@ -894,6 +1150,38 @@ app.patch('/api/admin/payments/:id', requireAdmin, (req, res) => {
        WHERE p.id = ?`
     )
     .get(id);
+  const parts = [];
+  if (req.body?.teacher_id !== undefined) {
+    parts.push(`Öğretmen → ${updated.teacher_name || 'Eşleşmemiş'}`);
+  }
+  if (req.body?.entered_amount !== undefined) {
+    const lbl =
+      updated.entered_amount === null
+        ? 'Temizlendi (-)'
+        : updated.entered_amount === 0
+        ? 'Dekont Yok (0,00 ₺)'
+        : `${Number(updated.entered_amount).toFixed(2)} ₺`;
+    parts.push(`Tutar → ${lbl}`);
+  }
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.payment_update',
+    category: 'payment',
+    targetType: 'payment',
+    targetId: id,
+    summary: `Yönetici düzenlemesi: ${payment.student_name} (${payment.business_name}) • ${parts.join(', ')}`,
+    details: {
+      periodId: payment.period_id,
+      student: payment.student_name,
+      business: payment.business_name,
+      previousTeacherId: payment.teacher_id,
+      newTeacherId: updated.teacher_id,
+      newTeacherName: updated.teacher_name,
+      previousAmount: payment.entered_amount,
+      newAmount: updated.entered_amount,
+    },
+  });
   res.json({ ok: true, payment: updated });
 });
 
@@ -1036,6 +1324,16 @@ app.get('/api/admin/export-original', requireAdmin, (req, res) => {
     return res.status(404).json({ error: 'Orijinal ödeme listesi dosyası bulunamadı.' });
   }
   const origName = period.payment_file_name || 'orijinal_odeme_listesi.xls';
+  audit(req, {
+    actorType: 'admin',
+    actorName: 'Yönetici (Admin)',
+    action: 'admin.export_original',
+    category: 'export',
+    targetType: 'period',
+    targetId: period.id,
+    summary: `Orijinal ödeme listesi indirildi: ${period.name} (${origName})`,
+    details: { periodId: period.id, periodName: period.name, fileName: origName },
+  });
   res.setHeader('Content-Type', 'application/vnd.ms-excel');
   res.setHeader(
     'Content-Disposition',
@@ -1049,6 +1347,16 @@ app.get('/api/admin/export', requireAdmin, (req, res) => {
   const periodId = req.query.periodId ? Number(req.query.periodId) : null;
   try {
     const { buffer, downloadName } = exportUpdatedPaymentExcel({ periodId, mode });
+    audit(req, {
+      actorType: 'admin',
+      actorName: 'Yönetici (Admin)',
+      action: 'admin.export_excel',
+      category: 'export',
+      targetType: 'period',
+      targetId: periodId || '',
+      summary: `Doldurulmuş ödeme listesi indirildi: ${downloadName} (${mode === 'entered_or_expected' ? 'Girilmeyenlere Beklenen' : 'Girilmeyenlere 0'})`,
+      details: { periodId, mode, downloadName },
+    });
     res.setHeader('Content-Type', 'application/vnd.ms-excel');
     res.setHeader(
       'Content-Disposition',
@@ -1058,6 +1366,92 @@ app.get('/api/admin/export', requireAdmin, (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err.message || 'Dışa aktarma başarısız.' });
   }
+});
+
+app.get('/api/admin/logs', requireAdmin, (req, res) => {
+  const q = String(req.query.q || '').trim().toLocaleLowerCase('tr-TR');
+  const actorType = String(req.query.actorType || '').trim();
+  const category = String(req.query.category || '').trim();
+  const actorName = String(req.query.actorName || '').trim();
+  const dateFrom = String(req.query.dateFrom || '').trim();
+  const dateTo = String(req.query.dateTo || '').trim();
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(200, Math.max(10, Number(req.query.limit) || 50));
+
+  const where = [];
+  const params = [];
+
+  if (actorType && actorType !== 'all') {
+    where.push('actor_type = ?');
+    params.push(actorType);
+  }
+  if (category && category !== 'all') {
+    where.push('category = ?');
+    params.push(category);
+  }
+  if (actorName && actorName !== 'all') {
+    where.push('actor_name = ?');
+    params.push(actorName);
+  }
+  if (dateFrom) {
+    where.push('created_at >= ?');
+    params.push(`${dateFrom}T00:00:00.000Z`);
+  }
+  if (dateTo) {
+    where.push('created_at <= ?');
+    params.push(`${dateTo}T23:59:59.999Z`);
+  }
+
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  let rows = db
+    .prepare(`SELECT * FROM audit_logs ${whereSql} ORDER BY id DESC`)
+    .all(...params);
+
+  if (q) {
+    rows = rows.filter((r) => {
+      const hay = `${r.actor_name} ${r.action} ${r.summary} ${r.details} ${r.target_id} ${r.ip}`.toLocaleLowerCase('tr-TR');
+      return hay.includes(q);
+    });
+  }
+
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const offset = (safePage - 1) * limit;
+  const paged = rows.slice(offset, offset + limit);
+
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const stats = db
+    .prepare(
+      `SELECT
+        COUNT(*) AS totalCount,
+        SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS todayCount,
+        SUM(CASE WHEN actor_type = 'teacher' THEN 1 ELSE 0 END) AS teacherCount,
+        SUM(CASE WHEN actor_type = 'admin' THEN 1 ELSE 0 END) AS adminCount
+       FROM audit_logs`
+    )
+    .get(`${todayPrefix}T00:00:00.000Z`);
+
+  const actors = db
+    .prepare('SELECT DISTINCT actor_name FROM audit_logs ORDER BY actor_name COLLATE NOCASE ASC')
+    .all()
+    .map((r) => r.actor_name)
+    .sort(compareTr);
+
+  res.json({
+    logs: paged,
+    total,
+    page: safePage,
+    limit,
+    totalPages,
+    stats: {
+      totalCount: Number(stats?.totalCount || 0),
+      todayCount: Number(stats?.todayCount || 0),
+      teacherCount: Number(stats?.teacherCount || 0),
+      adminCount: Number(stats?.adminCount || 0),
+    },
+    actors,
+  });
 });
 
 app.listen(PORT, '0.0.0.0', () => {

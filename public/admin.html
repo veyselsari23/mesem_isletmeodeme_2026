@@ -657,6 +657,10 @@
             <span class="tab-ico">⚙️</span>
             <span>Ayarlar</span>
           </button>
+          <button class="tab-btn" data-tab="logs" type="button">
+            <span class="tab-ico">📜</span>
+            <span>İşlem Logları</span>
+          </button>
         </nav>
       </div>
 
@@ -675,7 +679,7 @@
         ⚠️ DİKKAT: Railway Kalıcı Disk (Volume) bağlı değil! Sunucu yeniden başladığında verileriniz ve dosyalarınız silinebilir. Railway panelinden servisinize <code>/data</code> yolunda bir Volume bağlayın.
       </div>
 
-      <div class="summary-strip no-print">
+      <div id="periodSummaryStrip" class="summary-strip no-print">
         <div class="summary-strip-left">
           <div class="summary-icon-box">📄</div>
           <div>
@@ -1048,6 +1052,131 @@
           </div>
         </div>
       </section>
+
+      <!-- TAB 6: İŞLEM LOGLARI -->
+      <section id="tab-logs" class="hidden">
+        <div class="kpi-grid" style="margin-bottom:18px;">
+          <div class="card kpi-card">
+            <div class="kpi-circle">📜</div>
+            <div>
+              <div class="kpi-label">Toplam Kayıt</div>
+              <div class="kpi-val" id="logStatTotal">0</div>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-circle">📅</div>
+            <div>
+              <div class="kpi-label">Bugünkü İşlem</div>
+              <div class="kpi-val" id="logStatToday" style="color:var(--primary);">0</div>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-circle green">👨‍🏫</div>
+            <div>
+              <div class="kpi-label">Öğretmen İşlemi</div>
+              <div class="kpi-val" id="logStatTeacher" style="color:var(--success);">0</div>
+            </div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-circle amber">🛡️</div>
+            <div>
+              <div class="kpi-label">Yönetici İşlemi</div>
+              <div class="kpi-val" id="logStatAdmin" style="color:var(--warning);">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <h3 style="margin:0;">📜 Sistem İşlem Logları</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="logClearFiltersBtn" type="button" class="btn btn-outline btn-sm">Filtreleri Temizle</button>
+              <button id="logRefreshBtn" type="button" class="btn btn-primary btn-sm">↻ Yenile</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:12px; margin-bottom:16px; align-items:end;">
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Arama</label>
+              <input id="logSearchInput" class="input" type="search" placeholder="Ad, öğrenci, işletme, IP..." style="min-height:40px;" />
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Rol / Tip</label>
+              <select id="logActorTypeFilter" class="select" style="min-height:40px;">
+                <option value="all">Tümü</option>
+                <option value="teacher">Öğretmen</option>
+                <option value="admin">Yönetici (Admin)</option>
+                <option value="system">Sistem / Bağlantı</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Kategori</label>
+              <select id="logCategoryFilter" class="select" style="min-height:40px;">
+                <option value="all">Tümü</option>
+                <option value="auth">Giriş / Çıkış</option>
+                <option value="payment">Ödeme İşlemleri</option>
+                <option value="period">Dönem İşlemleri</option>
+                <option value="teacher">Öğretmen Yönetimi</option>
+                <option value="settings">Sistem Ayarları</option>
+                <option value="file">Dosya / Belge</option>
+                <option value="export">Excel Dışa Aktarım</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Kişi</label>
+              <select id="logActorNameFilter" class="select" style="min-height:40px;">
+                <option value="all">Tüm Kişiler</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Başlangıç Tarihi</label>
+              <input id="logDateFrom" class="input" type="date" style="min-height:40px;" />
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px;">Bitiş Tarihi</label>
+              <input id="logDateTo" class="input" type="date" style="min-height:40px;" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tarih / Saat</th>
+                  <th>Kim</th>
+                  <th>Kategori</th>
+                  <th>Yapılan İşlem</th>
+                  <th>IP</th>
+                  <th style="text-align:right;">Detay</th>
+                </tr>
+              </thead>
+              <tbody id="logsTbody">
+                <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muted);">Loglar yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px; flex-wrap:wrap;">
+            <div id="logsTotalInfo" style="font-size:13px; color:var(--muted);">Toplam 0 kayıt</div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="logsPrevBtn" type="button" class="btn btn-outline btn-sm">◀ Önceki</button>
+              <span id="logsPageInfo" style="font-size:13px; font-weight:600; min-width:56px; text-align:center;">1 / 1</span>
+              <button id="logsNextBtn" type="button" class="btn btn-outline btn-sm">Sonraki ▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Log Detail Modal -->
+  <div id="logDetailModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box" style="text-align:left; max-width:560px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">📜 İşlem Detayı</h3>
+        <button id="logDetailCloseBtn" type="button" class="btn btn-outline btn-sm">Kapat</button>
+      </div>
+      <div id="logDetailBody" style="font-size:13px; line-height:1.55;"></div>
     </div>
   </div>
 
@@ -1138,6 +1267,15 @@
         liveEventSource.onmessage = (ev) => {
           let payload = {};
           try { payload = JSON.parse(ev.data || '{}'); } catch {}
+          if (payload.type === 'audit_log') {
+            const logsTab = document.getElementById('tab-logs');
+            if (logsTab && !logsTab.classList.contains('hidden')) {
+              clearTimeout(window.__logRefreshTimer);
+              window.__logRefreshTimer = setTimeout(() => {
+                if (typeof loadLogs === 'function') loadLogs();
+              }, 350);
+            }
+          }
           if (payload.type === 'payment') {
             if (badge) badge.textContent = '🔄 Güncelleniyor...';
             clearTimeout(liveRefreshTimer);
@@ -1685,19 +1823,28 @@
       payments: 'Öğrenci Ödeme Listesi',
       unmatched: 'Hatalı Kayıtlar',
       settings: 'Ayarlar',
+      logs: 'İşlem Logları',
     };
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.tab;
+        const label = TAB_LABELS[tab] || 'Ödeme Yönetimi';
         const bc = document.getElementById('breadcrumbActive');
-        if (bc) bc.textContent = TAB_LABELS[tab] || 'Ödeme Yönetimi';
-        ['overview', 'reports', 'payments', 'unmatched', 'settings'].forEach((id) => {
+        if (bc) bc.textContent = label;
+        const ph = document.getElementById('pageHeadTitle');
+        if (ph) ph.textContent = label;
+        ['overview', 'reports', 'payments', 'unmatched', 'settings', 'logs'].forEach((id) => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
         });
+        const strip = document.getElementById('periodSummaryStrip');
+        if (strip) {
+          strip.classList.toggle('hidden', tab === 'logs' || tab === 'settings');
+        }
         if (tab === 'reports') loadReports();
         if (tab === 'unmatched') loadUnmatched();
+        if (tab === 'logs') loadLogs();
       });
     });
 
@@ -2215,6 +2362,198 @@
     document.getElementById('adminThemeBtn').addEventListener('click', () => {
       const cur = document.documentElement.getAttribute('data-theme') || 'light';
       applyAdminTheme(cur === 'dark' ? 'light' : 'dark');
+    });
+
+    const LOG_CATEGORY_LABELS = {
+      auth: { label: 'Giriş / Çıkış', cls: 'badge-muted' },
+      payment: { label: 'Ödeme', cls: 'badge-success' },
+      period: { label: 'Dönem', cls: 'badge-warning' },
+      teacher: { label: 'Öğretmen', cls: 'badge-muted' },
+      settings: { label: 'Ayarlar', cls: 'badge-warning' },
+      file: { label: 'Dosya / Belge', cls: 'badge-muted' },
+      export: { label: 'Dışa Aktarım', cls: 'badge-success' },
+      system: { label: 'Sistem', cls: 'badge-muted' },
+    };
+
+    const LOG_ACTOR_LABELS = {
+      admin: { label: 'Yönetici', cls: 'badge-warning' },
+      teacher: { label: 'Öğretmen', cls: 'badge-success' },
+      system: { label: 'Sistem', cls: 'badge-muted' },
+    };
+
+    let logsPage = 1;
+    let logsTotalPages = 1;
+    let lastLogsData = [];
+
+    function fmtDateTimeTr(iso) {
+      if (!iso) return '-';
+      try {
+        return new Date(iso).toLocaleString('tr-TR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+      } catch {
+        return iso;
+      }
+    }
+
+    async function loadLogs() {
+      const q = document.getElementById('logSearchInput').value.trim();
+      const actorType = document.getElementById('logActorTypeFilter').value;
+      const category = document.getElementById('logCategoryFilter').value;
+      const actorName = document.getElementById('logActorNameFilter').value;
+      const dateFrom = document.getElementById('logDateFrom').value;
+      const dateTo = document.getElementById('logDateTo').value;
+
+      const params = new URLSearchParams({
+        q,
+        actorType,
+        category,
+        actorName,
+        dateFrom,
+        dateTo,
+        page: String(logsPage),
+        limit: '50',
+      });
+
+      const data = await api(`/api/admin/logs?${params.toString()}`);
+      lastLogsData = data.logs || [];
+      logsPage = data.page || 1;
+      logsTotalPages = data.totalPages || 1;
+
+      document.getElementById('logStatTotal').textContent = data.stats?.totalCount ?? 0;
+      document.getElementById('logStatToday').textContent = data.stats?.todayCount ?? 0;
+      document.getElementById('logStatTeacher').textContent = data.stats?.teacherCount ?? 0;
+      document.getElementById('logStatAdmin').textContent = data.stats?.adminCount ?? 0;
+
+      // Populate actor dropdown preserving selection
+      const actorSel = document.getElementById('logActorNameFilter');
+      const curActor = actorSel.value;
+      actorSel.innerHTML = '<option value="all">Tüm Kişiler</option>';
+      for (const name of data.actors || []) {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        actorSel.appendChild(opt);
+      }
+      if ([...actorSel.options].some((o) => o.value === curActor)) {
+        actorSel.value = curActor;
+      }
+
+      document.getElementById('logsTotalInfo').textContent = `Toplam ${data.total || 0} kayıt`;
+      document.getElementById('logsPageInfo').textContent = `${logsPage} / ${logsTotalPages}`;
+      document.getElementById('logsPrevBtn').disabled = logsPage <= 1;
+      document.getElementById('logsNextBtn').disabled = logsPage >= logsTotalPages;
+
+      const tbody = document.getElementById('logsTbody');
+      tbody.innerHTML = '';
+      if (!lastLogsData.length) {
+        tbody.innerHTML =
+          '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muted);">Seçili filtrelere uygun işlem kaydı bulunamadı.</td></tr>';
+        return;
+      }
+
+      for (const log of lastLogsData) {
+        const catInfo = LOG_CATEGORY_LABELS[log.category] || { label: log.category, cls: 'badge-muted' };
+        const actInfo = LOG_ACTOR_LABELS[log.actor_type] || { label: log.actor_type, cls: 'badge-muted' };
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="white-space:nowrap; font-size:12.5px; color:var(--muted);">${escapeHtml(fmtDateTimeTr(log.created_at))}</td>
+          <td>
+            <div style="display:flex; flex-direction:column; gap:2px;">
+              <span style="font-weight:600; font-size:13px;">${escapeHtml(log.actor_name)}</span>
+              <span class="badge ${actInfo.cls}" style="width:fit-content; font-size:11px; padding:1px 6px;">${escapeHtml(actInfo.label)}</span>
+            </div>
+          </td>
+          <td><span class="badge ${catInfo.cls}">${escapeHtml(catInfo.label)}</span></td>
+          <td style="font-size:13px; max-width:380px;">${escapeHtml(log.summary)}</td>
+          <td style="font-family:monospace; font-size:12px; color:var(--muted); white-space:nowrap;">${escapeHtml(log.ip || '-')}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button type="button" class="btn btn-outline btn-sm log-detail-btn" style="padding:4px 10px; font-size:12px;">İncele</button>
+          </td>
+        `;
+        tr.querySelector('.log-detail-btn').addEventListener('click', () => openLogDetail(log));
+        tbody.appendChild(tr);
+      }
+    }
+
+    function openLogDetail(log) {
+      let prettyDetails = '';
+      if (log.details) {
+        try {
+          prettyDetails = JSON.stringify(JSON.parse(log.details), null, 2);
+        } catch {
+          prettyDetails = log.details;
+        }
+      }
+      const body = document.getElementById('logDetailBody');
+      body.innerHTML = `
+        <div style="display:grid; gap:8px; margin-bottom:12px;">
+          <div><strong>Tarih / Saat:</strong> ${escapeHtml(fmtDateTimeTr(log.created_at))}</div>
+          <div><strong>Yapan:</strong> ${escapeHtml(log.actor_name)} (${escapeHtml(log.actor_type)})</div>
+          <div><strong>İşlem Kodu:</strong> <code>${escapeHtml(log.action)}</code></div>
+          <div><strong>Kategori:</strong> ${escapeHtml(log.category)}</div>
+          <div><strong>IP Adresi:</strong> <code>${escapeHtml(log.ip || '-')}</code></div>
+          <div><strong>Özet:</strong> ${escapeHtml(log.summary)}</div>
+        </div>
+        ${
+          prettyDetails
+            ? `<div><strong>Teknik Detaylar:</strong><pre style="margin-top:6px; padding:10px; border-radius:8px; background:var(--bg); border:1px solid var(--border); overflow:auto; max-height:240px; font-size:12px;">${escapeHtml(prettyDetails)}</pre></div>`
+            : '<div style="color:var(--muted);">Ek teknik detay yok.</div>'
+        }
+      `;
+      document.getElementById('logDetailModal').classList.remove('hidden');
+    }
+
+    document.getElementById('logDetailCloseBtn').addEventListener('click', () => {
+      document.getElementById('logDetailModal').classList.add('hidden');
+    });
+    document.getElementById('logDetailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'logDetailModal') {
+        document.getElementById('logDetailModal').classList.add('hidden');
+      }
+    });
+
+    let logSearchTimer = null;
+    document.getElementById('logSearchInput').addEventListener('input', () => {
+      clearTimeout(logSearchTimer);
+      logSearchTimer = setTimeout(() => {
+        logsPage = 1;
+        loadLogs();
+      }, 250);
+    });
+    ['logActorTypeFilter', 'logCategoryFilter', 'logActorNameFilter', 'logDateFrom', 'logDateTo'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        logsPage = 1;
+        loadLogs();
+      });
+    });
+    document.getElementById('logRefreshBtn').addEventListener('click', () => loadLogs());
+    document.getElementById('logClearFiltersBtn').addEventListener('click', () => {
+      document.getElementById('logSearchInput').value = '';
+      document.getElementById('logActorTypeFilter').value = 'all';
+      document.getElementById('logCategoryFilter').value = 'all';
+      document.getElementById('logActorNameFilter').value = 'all';
+      document.getElementById('logDateFrom').value = '';
+      document.getElementById('logDateTo').value = '';
+      logsPage = 1;
+      loadLogs();
+    });
+    document.getElementById('logsPrevBtn').addEventListener('click', () => {
+      if (logsPage > 1) {
+        logsPage -= 1;
+        loadLogs();
+      }
+    });
+    document.getElementById('logsNextBtn').addEventListener('click', () => {
+      if (logsPage < logsTotalPages) {
+        logsPage += 1;
+        loadLogs();
+      }
     });
 
     checkAuth();
