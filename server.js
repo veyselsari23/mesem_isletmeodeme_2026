@@ -49,9 +49,28 @@ app.use('/api', (_req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/download/fesih-dilekcesi', (_req, res) => {
-  const filePath = path.join(__dirname, 'public', 'FesihDilekcesi.pdf');
-  res.download(filePath, 'FesihDilekcesi.pdf');
+const DOWNLOADABLE_DOCS = {
+  'fesih-dilekcesi': {
+    file: 'FesihDilekcesi.pdf',
+    downloadName: 'FesihDilekcesi.pdf',
+  },
+  'veli-onay-kilavuzu': {
+    file: 'E-MESEM-Veli-Onay-Kilavuzu.pdf',
+    downloadName: 'E-MESEM-Veli-Onay-Sureci.pdf',
+  },
+  'isletme-onay-kilavuzu': {
+    file: 'E-MESEM-Isletme-Onay-Kilavuzu.pdf',
+    downloadName: 'E-MESEM-Isletme-Onay-Sureci.pdf',
+  },
+};
+
+app.get('/download/:docKey', (req, res) => {
+  const doc = DOWNLOADABLE_DOCS[req.params.docKey];
+  if (!doc) return res.status(404).json({ error: 'Belge bulunamadı.' });
+  const filePath = path.join(__dirname, 'public', doc.file);
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Content-Disposition', `attachment; filename="${doc.downloadName}"`);
+  res.sendFile(filePath);
 });
 
 // In-memory admin sessions (7 days)
@@ -146,9 +165,6 @@ app.get('/api/teacher/status', (_req, res) => {
 });
 
 app.post('/api/teacher/auth', (req, res) => {
-  if (!isDataEntryOpen()) {
-    return res.status(403).json({ systemClosed: true, error: 'Sistem veri girişine kapatılmıştır.' });
-  }
   const rawToken = String(req.body?.token || '').trim();
   const candidates = [rawToken];
   if (rawToken.includes('/t/')) {
@@ -178,6 +194,7 @@ app.post('/api/teacher/auth', (req, res) => {
     path: '/',
   });
   res.json({
+    dataEntryOpen: true,
     teacher: { id: teacher.id, name: teacher.name, qr_token: teacher.qr_token },
   });
 });
@@ -188,12 +205,33 @@ app.post('/api/teacher/logout', (_req, res) => {
 });
 
 app.get('/api/teacher/me', (req, res) => {
-  if (!isDataEntryOpen()) {
-    return res.status(403).json({ systemClosed: true, error: 'Sistem veri girişine kapatılmıştır.' });
-  }
   const teacher = getTeacherFromRequest(req);
   if (!teacher) {
     return res.status(401).json({ error: 'Oturum bulunamadı.' });
+  }
+
+  const dataEntryOpen = isDataEntryOpen();
+  if (!dataEntryOpen) {
+    return res.json({
+      dataEntryOpen: false,
+      teacher: {
+        id: teacher.id,
+        name: teacher.name,
+        qr_token: teacher.qr_token,
+      },
+      periodTitle: 'Veri Girişi Kapalı',
+      currentPeriodId: null,
+      periods: [],
+      summary: {
+        businessCount: 0,
+        studentCount: 0,
+        completedCount: 0,
+        pendingCount: 0,
+        totalExpected: 0,
+        totalEntered: 0,
+      },
+      businesses: [],
+    });
   }
 
   const allPeriods = db.prepare('SELECT id, name, is_active FROM periods ORDER BY id DESC').all();
@@ -250,6 +288,7 @@ app.get('/api/teacher/me', (req, res) => {
   }
 
   res.json({
+    dataEntryOpen: true,
     teacher: {
       id: teacher.id,
       name: teacher.name,

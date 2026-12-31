@@ -515,43 +515,208 @@
       100% { transform: translateX(240%); }
     }
 
-    /* Fesih Dilekçesi Bar (her durumda erişilebilir) */
-    .fesih-dock {
-      padding: 12px 16px 0;
-      margin-top: auto;
+    /* Hub Dashboard (2x2 Kart Grid) */
+    .hub-greeting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px 2px;
     }
-    .fesih-card {
+    .hub-hello {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .hub-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .hub-tile {
+      position: relative;
+      border: none;
+      border-radius: 20px;
+      padding: 15px 14px;
+      min-height: 142px;
+      color: #fff;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      overflow: hidden;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
+    }
+    .hub-tile::after {
+      content: "";
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      right: -24px;
+      bottom: -24px;
+      pointer-events: none;
+    }
+    .hub-tile:active {
+      transform: scale(0.97);
+    }
+    .hub-tile-payment {
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+    }
+    .hub-tile-payment.is-disabled {
+      background: linear-gradient(135deg, #64748b 0%, #94a3b8 100%);
+      opacity: 0.88;
+    }
+    .hub-tile-fesih {
+      background: linear-gradient(135deg, #e11d48 0%, #fb7185 100%);
+    }
+    .hub-tile-veli {
+      background: linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%);
+    }
+    .hub-tile-isletme {
+      background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
+    }
+    .hub-tile-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.96;
+    }
+    .hub-tile-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .hub-tile-main {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-top: 8px;
+    }
+    .hub-tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.92;
+      margin-top: 6px;
+    }
+    .hub-pill {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Alt Ekran Üst Bar (Geri Dön) */
+    .subview-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 0 4px;
+    }
+    .btn-back {
       background: var(--surface);
       border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+    }
+    .subview-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    /* Onay Süreci Diyagramı */
+    .diagram-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    .diagram-node {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--flow-color, #0d9488);
       border-radius: 14px;
       padding: 12px 14px;
       box-shadow: var(--shadow);
       display: flex;
-      flex-direction: column;
-      gap: 10px;
+      align-items: flex-start;
+      gap: 12px;
     }
-    .fesih-card-head {
+    .diagram-step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--flow-color, #0d9488);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
-    .fesih-card-title {
-      font-size: 13.5px;
+    .diagram-step-title {
+      font-size: 14px;
       font-weight: 700;
       color: var(--text);
+    }
+    .diagram-step-desc {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+    .diagram-arrow {
       display: flex;
+      justify-content: center;
       align-items: center;
-      gap: 6px;
+      height: 20px;
+      color: var(--flow-color, #0d9488);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1;
     }
-    .fesih-card-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .fesih-actions {
+    .diagram-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
+      margin-top: 6px;
     }
   </style>
 </head>
@@ -624,20 +789,18 @@
     </div>
 
     <!-- Teacher App View -->
-    <div id="appView" class="hidden">
+    <div id="appView" class="hidden" style="flex:1; display:flex; flex-direction:column;">
       <header class="topbar">
         <div>
-          <div class="topbar-title" id="teacherName">Öğretmen</div>
-          <div class="topbar-sub" id="periodTitle">Ödeme Listesi</div>
+          <div class="topbar-title">Çorum Mesem Bilsis</div>
+          <div class="topbar-sub" id="periodTitle">Çorum Mesleki Eğitim Merkezi</div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
           <select id="teacherPeriodSelect" class="hidden" style="background:rgba(255,255,255,0.16); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:600; max-width:130px;"></select>
-          <button id="headerInstallBtn" type="button" class="topbar-logout hidden" title="Ana Ekrana Ekle">📲 Ekle</button>
-          <button id="logoutBtn" class="topbar-logout" type="button">Çıkış</button>
         </div>
       </header>
 
-      <main class="content">
+      <main class="content" style="flex:1; display:flex; flex-direction:column;">
         <div id="installBanner" class="card hidden" style="padding:12px 14px; background:var(--primary-soft); border-color:#bae6fd; display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <div style="font-size:13px; color:var(--primary); font-weight:600;" id="installBannerText">
             Uygulama gibi kullanmak için telefon ana ekranına ekleyin.
@@ -648,54 +811,137 @@
           </div>
         </div>
 
-        <div class="card" style="padding: 12px 14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px; margin-bottom:6px;">
-            <span><strong id="statDone">0 / 0</strong> öğrenci işlendi</span>
-            <strong id="statEntered" style="color:var(--success);">0,00 ₺</strong>
+        <!-- Hub Home View (2x2 Kartlar) -->
+        <div id="hubView" style="flex:1; display:flex; flex-direction:column; gap:14px;">
+          <div class="hub-greeting">
+            <div>
+              <div class="hub-hello">Merhaba, <span id="hubTeacherName">Öğretmen</span> Hocam 👋</div>
+              <div class="hub-sub" id="hubSubTitle">Çorum Mesem Bilsis</div>
+            </div>
           </div>
-          <div style="width:100%; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
-            <div id="statProgressFill" style="width:0%; height:100%; background:var(--success); transition:width 0.25s;"></div>
+
+          <div class="hub-grid">
+            <button id="tilePayment" type="button" class="hub-tile hub-tile-payment">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">💳</span>
+                <span>Dekont Sistemi</span>
+              </div>
+              <div>
+                <div class="hub-tile-main" id="tilePaymentMain">Ödeme Girişi</div>
+                <div class="hub-tile-foot">
+                  <span id="tilePaymentFoot">Veri girişi açık</span>
+                  <span class="hub-pill" id="tilePaymentBadge">Açık</span>
+                </div>
+              </div>
+            </button>
+
+            <button id="tileFesih" type="button" class="hub-tile hub-tile-fesih">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">📄</span>
+                <span>Fesih İşlemi</span>
+              </div>
+              <div>
+                <div class="hub-tile-main">Fesih Dilekçesi</div>
+                <div class="hub-tile-foot">
+                  <span>İndir &amp; WhatsApp</span>
+                  <span class="hub-pill">PDF</span>
+                </div>
+              </div>
+            </button>
+
+            <button id="tileVeli" type="button" class="hub-tile hub-tile-veli">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">👨‍👩‍👧</span>
+                <span>Onay Rehberi</span>
+              </div>
+              <div>
+                <div class="hub-tile-main">Veli Onay Süreci</div>
+                <div class="hub-tile-foot">
+                  <span>10 Adım Diyagram</span>
+                  <span class="hub-pill">İncele</span>
+                </div>
+              </div>
+            </button>
+
+            <button id="tileIsletme" type="button" class="hub-tile hub-tile-isletme">
+              <div class="hub-tile-top">
+                <span class="hub-tile-icon">🏭</span>
+                <span>Onay Rehberi</span>
+              </div>
+              <div>
+                <div class="hub-tile-main">İşletme Onay Süreci</div>
+                <div class="hub-tile-foot">
+                  <span>7 Adım Diyagram</span>
+                  <span class="hub-pill">İncele</span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <div style="margin-top:auto; padding-top:16px; position:sticky; bottom:12px; z-index:20;">
+            <button id="logoutBtn" type="button" class="btn btn-danger-outline" style="width:100%; background:var(--surface); box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+              🚪 Çıkış Yap
+            </button>
           </div>
         </div>
 
-        <div id="allDoneBanner" class="card hidden" style="padding:14px 16px; background:#ecfdf5; border:1px solid #86efac; color:#166534;">
-          <div style="font-size:14.5px; font-weight:700; margin-bottom:4px;">✓ Tüm Ödemeleriniz Tamamlandı</div>
-          <div style="font-size:13.5px; line-height:1.45;">
-            Okula uğradığınızda girdiğiniz verileri doğrulayan ödeme tutarları listesini imzalamayı unutmayınız.
+        <!-- Dekont Ödeme Alt Ekranı -->
+        <div id="paymentView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="subview-bar">
+            <button id="backFromPaymentBtn" type="button" class="btn-back">← Ana Sayfa</button>
+            <div class="subview-title">Dekont Ödeme Sistemi</div>
+          </div>
+
+          <div id="paymentSection" style="display:flex; flex-direction:column; gap:14px;">
+            <button id="downloadAllPaymentsPdfBtn" type="button" class="btn btn-outline" style="width:100%; background:#fff; border-color:#cbd5e1; color:#0f4c81; font-weight:700;">
+              📄 Tüm Ödeneceklerin Listesini İndir (PDF)
+            </button>
+
+            <div class="card" style="padding: 12px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px; margin-bottom:6px;">
+                <span><strong id="statDone">0 / 0</strong> öğrenci işlendi</span>
+                <strong id="statEntered" style="color:var(--success);">0,00 ₺</strong>
+              </div>
+              <div style="width:100%; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">
+                <div id="statProgressFill" style="width:0%; height:100%; background:var(--success); transition:width 0.25s;"></div>
+              </div>
+            </div>
+
+            <div id="allDoneBanner" class="card hidden" style="padding:14px 16px; background:#ecfdf5; border:1px solid #86efac; color:#166534;">
+              <div style="font-size:14.5px; font-weight:700; margin-bottom:4px;">✓ Tüm Ödemeleriniz Tamamlandı</div>
+              <div style="font-size:13.5px; line-height:1.45;">
+                Okula uğradığınızda girdiğiniz verileri doğrulayan ödeme tutarları listesini imzalamayı unutmayınız.
+              </div>
+            </div>
+
+            <div class="search-bar">
+              <input id="searchInput" class="input" type="search" placeholder="İşletme veya öğrenci adı ara..." />
+              <div class="filter-pills">
+                <button class="pill active" data-filter="all" type="button">Tümü</button>
+                <button class="pill" data-filter="pending" type="button">Bekleyen</button>
+                <button class="pill" data-filter="entered" type="button">İşlenen</button>
+              </div>
+            </div>
+
+            <div id="businessList" style="display: block;"></div>
           </div>
         </div>
 
-        <div class="search-bar">
-          <input id="searchInput" class="input" type="search" placeholder="İşletme veya öğrenci adı ara..." />
-          <div class="filter-pills">
-            <button class="pill active" data-filter="all" type="button">Tümü</button>
-            <button class="pill" data-filter="pending" type="button">Bekleyen</button>
-            <button class="pill" data-filter="entered" type="button">İşlenen</button>
+        <!-- Süreç Diyagramı & Belge Alt Ekranı -->
+        <div id="guideView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="subview-bar">
+            <button id="backFromGuideBtn" type="button" class="btn-back">← Ana Sayfa</button>
+            <div class="subview-title" id="guideViewTitle">Süreç Kılavuzu</div>
+          </div>
+
+          <div id="guideDiagramContainer"></div>
+
+          <div id="guideActions" class="diagram-actions">
+            <button id="guideDownloadBtn" type="button" class="btn btn-outline">📥 PDF İndir</button>
+            <button id="guideWaBtn" type="button" class="btn btn-success" style="background:#16a34a;">📤 Paylaş</button>
           </div>
         </div>
-
-        <div id="businessList" style="display: block;"></div>
       </main>
-    </div>
-
-    <!-- Fesih Dilekçesi (Sistem kapalıyken de her zaman erişilebilir) -->
-    <div class="fesih-dock">
-      <div class="fesih-card">
-        <div class="fesih-card-head">
-          <div>
-            <div class="fesih-card-title">📄 Fesih Dilekçesi (PDF)</div>
-            <div class="fesih-card-sub">Sistem kapalı olsa bile indirip paylaşabilirsiniz</div>
-          </div>
-        </div>
-        <div class="fesih-actions">
-          <button id="downloadFesihBtn" type="button" class="btn btn-sm btn-outline">
-            📥 İndir
-          </button>
-          <button id="shareFesihWaBtn" type="button" class="btn btn-sm btn-success" style="background:#16a34a;">
-            💬 WhatsApp'a Gönder
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -764,6 +1010,60 @@
     </div>
   </div>
 
+  <!-- Business Payment Share Modal -->
+  <div id="bizShareModal" class="modal-backdrop hidden" style="z-index: 120;">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative;">
+      <div class="sheet-handle"></div>
+      <button id="bizShareClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <div class="sheet-title" id="bizShareTitle" style="padding-right:42px;">İşletme Adı</div>
+      <div class="sheet-biz" id="bizShareSub">Ödenecek Tutarlar Listesi</div>
+
+      <pre id="bizSharePreview" style="margin:12px 0; padding:12px; background:#f8fafc; border:1px solid var(--border); border-radius:12px; font-family:inherit; font-size:13px; line-height:1.5; white-space:pre-wrap; max-height:36dvh; overflow-y:auto; color:var(--text);"></pre>
+
+      <div class="sheet-actions">
+        <button id="bizShareWaTextBtn" type="button" class="btn btn-success" style="width:100%; background:#16a34a;">
+          💬 WhatsApp ile Paylaş
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirm Modal -->
+  <div id="logoutConfirmModal" class="modal-backdrop hidden" style="z-index: 120;">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative; text-align:center;">
+      <button id="logoutConfirmClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <div class="qr-icon" style="background: var(--danger-soft); color: var(--danger); margin:6px auto 12px; font-size:26px;">🚪</div>
+      <div style="font-size:18px; font-weight:800; color:var(--text); margin-bottom:8px;">Çıkış Yapmak İstiyor musunuz?</div>
+      <p style="font-size:14px; line-height:1.55; color:var(--muted); margin:0 0 18px;">
+        Çıkış yaparsanız tekrar girmek için <strong>anahtar kodunuzu (şifrenizi)</strong> yeniden girmeniz gerekecektir.
+      </p>
+      <div class="sheet-row-btns">
+        <button id="logoutCancelBtn" type="button" class="btn btn-outline">Vazgeç</button>
+        <button id="logoutConfirmBtn" type="button" class="btn btn-danger-outline" style="background:var(--danger); color:#fff; border-color:var(--danger);">Evet, Çıkış Yap</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Closed Notice Modal -->
+  <div id="closedNoticeModal" class="modal-backdrop hidden" style="z-index: 120;">
+    <div class="sheet" role="dialog" aria-modal="true" style="position:relative; text-align:center;">
+      <button id="closedNoticeClose" type="button" aria-label="Kapat" style="position:absolute; top:12px; right:14px; width:36px; height:36px; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer;">✕</button>
+      <div class="qr-icon" style="background: var(--danger-soft); color: var(--danger); margin:6px auto 12px;">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <div style="font-size:18px; font-weight:800; color:var(--danger); margin-bottom:8px;">Veri Girişi Kapalı</div>
+      <p style="font-size:14px; line-height:1.55; color:var(--muted); margin:0 0 18px;">
+        Dekont takip sistemi ayın 1-8'i arası açık kalmaktadır. Ödemeler çıktığında sistem açılacak, her ayın 8. akşamı kapatılacaktır.
+      </p>
+      <div class="sheet-row-btns">
+        <button id="refreshOpenStatusBtn" type="button" class="btn btn-outline">Durumu Kontrol Et</button>
+        <button id="closedNoticeOk" type="button" class="btn btn-primary">Tamam</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -814,22 +1114,53 @@
       return data;
     }
 
+    function setActiveSubView(view, docKey = null) {
+      document.getElementById('hubView').classList.toggle('hidden', view !== 'hub');
+      document.getElementById('paymentView').classList.toggle('hidden', view !== 'payment');
+      document.getElementById('guideView').classList.toggle('hidden', view !== 'guide');
+      if (view === 'guide' && docKey) {
+        renderGuideView(docKey);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function showSystemClosed() {
       closeSheet();
-      document.getElementById('appView').classList.add('hidden');
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('systemClosedView').classList.remove('hidden');
+      if (currentData) {
+        currentData.dataEntryOpen = false;
+      }
+      setActiveSubView('hub');
+      updatePaymentTileState(false);
+    }
+
+    function updatePaymentTileState(isOpen, summary) {
+      const tile = document.getElementById('tilePayment');
+      const mainEl = document.getElementById('tilePaymentMain');
+      const footEl = document.getElementById('tilePaymentFoot');
+      const badgeEl = document.getElementById('tilePaymentBadge');
+      tile.classList.toggle('is-disabled', !isOpen);
+
+      if (!isOpen) {
+        mainEl.textContent = 'Veri Girişi Kapalı';
+        footEl.textContent = 'Ayın 1-8 arası aktif';
+        badgeEl.textContent = 'Pasif';
+      } else {
+        mainEl.textContent = 'Ödeme Girişi';
+        const done = summary ? `${summary.completedCount}/${summary.studentCount} İşlendi` : 'Veri girişi açık';
+        footEl.textContent = done;
+        badgeEl.textContent = 'Aktif';
+      }
     }
 
     async function checkSystemOpen() {
       try {
-        const res = await fetch('/api/teacher/status');
+        const res = await fetch('/api/teacher/status', { cache: 'no-store' });
         const data = await res.json();
-        if (data && data.dataEntryOpen === false) {
-          showSystemClosed();
-          return false;
+        const isOpen = !(data && data.dataEntryOpen === false);
+        if (currentData && currentData.dataEntryOpen !== isOpen) {
+          await loadDashboard();
         }
-        return true;
+        return isOpen;
       } catch {
         return true;
       }
@@ -854,8 +1185,6 @@
           setStoredToken(k);
           window.history.replaceState({}, '', '/');
         }
-
-        if (!(await checkSystemOpen())) return;
 
         if (err === 'invalid_qr') {
           showLogin('Geçersiz veya pasif QR anahtarı.');
@@ -898,11 +1227,24 @@
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
 
-      document.getElementById('teacherName').textContent = data.teacher.name;
-      document.getElementById('periodTitle').textContent = data.periodTitle || 'Ödeme Listesi';
+      document.getElementById('periodTitle').textContent = 'Çorum Mesleki Eğitim Merkezi';
+      document.getElementById('hubTeacherName').textContent = data.teacher.name;
+      document.getElementById('hubSubTitle').textContent = 'Mesem Bilsis';
 
       const pSel = document.getElementById('teacherPeriodSelect');
       pSel.classList.add('hidden');
+
+      const isOpen = data.dataEntryOpen !== false;
+      updatePaymentTileState(isOpen, data.summary);
+      document.getElementById('paymentSection').classList.toggle('hidden', !isOpen);
+
+      if (!isOpen) {
+        closeSheet();
+        if (!document.getElementById('paymentView').classList.contains('hidden')) {
+          setActiveSubView('hub');
+        }
+        return;
+      }
 
       const s = data.summary;
       const pct = s.studentCount > 0 ? Math.round((s.completedCount / s.studentCount) * 100) : 0;
@@ -990,6 +1332,18 @@
 
         const list = document.createElement('div');
         list.className = 'student-list';
+
+        const shareBar = document.createElement('div');
+        shareBar.style.cssText = 'padding: 10px 14px; background: #eff6ff; border-bottom: 1px solid #dbeafe; display:flex; justify-content:space-between; align-items:center; gap:8px;';
+        shareBar.innerHTML = `
+          <span style="font-size:12.5px; color:#1e40af; font-weight:600;">Toplam: ${fmtMoney(biz.total_expected)}</span>
+          <button type="button" class="btn btn-sm btn-primary" style="min-height:34px; font-size:12.5px;">📤 Ödenecek Tutarları Paylaş</button>
+        `;
+        shareBar.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openBizShareModal(biz);
+        });
+        list.appendChild(shareBar);
 
         const pendingInBiz = filteredStudents.filter((st) => st.entered_amount === null || st.entered_amount === undefined);
         if (pendingInBiz.length >= 2) {
@@ -1220,7 +1574,22 @@
       loadDashboard();
     });
 
-    document.getElementById('logoutBtn').addEventListener('click', async () => {
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      document.getElementById('logoutConfirmModal').classList.remove('hidden');
+    });
+
+    function closeLogoutConfirm() {
+      document.getElementById('logoutConfirmModal').classList.add('hidden');
+    }
+
+    document.getElementById('logoutConfirmClose').addEventListener('click', closeLogoutConfirm);
+    document.getElementById('logoutCancelBtn').addEventListener('click', closeLogoutConfirm);
+    document.getElementById('logoutConfirmModal').addEventListener('click', (e) => {
+      if (e.target.id === 'logoutConfirmModal') closeLogoutConfirm();
+    });
+
+    document.getElementById('logoutConfirmBtn').addEventListener('click', async () => {
+      closeLogoutConfirm();
       currentData = null;
       setStoredToken('');
       await fetch('/api/teacher/logout', { method: 'POST' }).catch(() => {});
@@ -1274,11 +1643,9 @@
     }
 
     if (!isStandalone) {
-      document.getElementById('headerInstallBtn').classList.remove('hidden');
       document.getElementById('loginInstallBtn').classList.remove('hidden');
     }
 
-    document.getElementById('headerInstallBtn').addEventListener('click', triggerInstall);
     document.getElementById('loginInstallBtn').addEventListener('click', triggerInstall);
     document.getElementById('installAppBtn').addEventListener('click', triggerInstall);
     document.getElementById('installGuideClose').addEventListener('click', () => {
@@ -1306,19 +1673,441 @@
       init();
     });
 
-    document.getElementById('downloadFesihBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('downloadFesihBtn');
+    document.getElementById('refreshOpenStatusBtn').addEventListener('click', async () => {
+      try {
+        await loadDashboard();
+        if (currentData?.dataEntryOpen === false) {
+          showToast('Veri girişi hâlâ kapalı.');
+        } else {
+          document.getElementById('closedNoticeModal').classList.add('hidden');
+          showToast('Veri girişi açıldı!');
+        }
+      } catch (err) {
+        showToast(err.message || 'Kontrol edilemedi.');
+      }
+    });
+
+    document.getElementById('closedNoticeClose').addEventListener('click', () => {
+      document.getElementById('closedNoticeModal').classList.add('hidden');
+    });
+    document.getElementById('closedNoticeOk').addEventListener('click', () => {
+      document.getElementById('closedNoticeModal').classList.add('hidden');
+    });
+    document.getElementById('closedNoticeModal').addEventListener('click', (e) => {
+      if (e.target.id === 'closedNoticeModal') document.getElementById('closedNoticeModal').classList.add('hidden');
+    });
+
+    let activeShareBiz = null;
+
+    function buildBizShareText(biz) {
+      const period = currentData?.periodTitle || 'Ödeme Dönemi';
+      const lines = [
+        `*${biz.business_name}*`,
+        `Dönem: ${period}`,
+        `Ödenecek Öğrenci Ücretleri:`,
+        '',
+      ];
+      biz.students.forEach((st, idx) => {
+        lines.push(`${idx + 1}. ${st.student_name} — ${fmtMoney(st.expected_amount)}`);
+      });
+      lines.push('');
+      lines.push(`*Toplam Ödenecek:* ${fmtMoney(biz.total_expected)}`);
+      return lines.join('\n');
+    }
+
+    function openBizShareModal(biz) {
+      activeShareBiz = biz;
+      document.getElementById('bizShareTitle').textContent = biz.business_name;
+      document.getElementById('bizShareSub').textContent = `${biz.students.length} öğrenci • Toplam ${fmtMoney(biz.total_expected)}`;
+      document.getElementById('bizSharePreview').textContent = buildBizShareText(biz);
+      document.getElementById('bizShareModal').classList.remove('hidden');
+    }
+
+    function closeBizShareModal() {
+      document.getElementById('bizShareModal').classList.add('hidden');
+      activeShareBiz = null;
+    }
+
+    document.getElementById('bizShareClose').addEventListener('click', closeBizShareModal);
+    document.getElementById('bizShareModal').addEventListener('click', (e) => {
+      if (e.target.id === 'bizShareModal') closeBizShareModal();
+    });
+
+    document.getElementById('bizShareWaTextBtn').addEventListener('click', async () => {
+      if (!activeShareBiz) return;
+      const text = buildBizShareText(activeShareBiz);
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: `${activeShareBiz.business_name} - Ödenecek Tutarlar`,
+            text,
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener');
+    });
+
+    function buildPdfFromCanvases(canvases) {
+      // Saf JS çok sayfalı A4 PDF 1.4 üretici (JPEG gömülü, %100 Türkçe karakter uyumlu)
+      const enc = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+      const offsets = [0];
+
+      function pushBytes(u8) {
+        chunks.push(u8);
+        offset += u8.length;
+      }
+      function pushStr(s) {
+        pushBytes(enc.encode(s));
+      }
+      function startObj(id) {
+        offsets[id] = offset;
+        pushStr(`${id} 0 obj\n`);
+      }
+
+      pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+      // Obj 1: Catalog, Obj 2: Pages
+      const pageCount = canvases.length;
+      const pageObjIds = [];
+      for (let i = 0; i < pageCount; i++) {
+        pageObjIds.push(3 + i * 3);
+      }
+
+      startObj(1);
+      pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      startObj(2);
+      pushStr(`<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+
+      for (let i = 0; i < pageCount; i++) {
+        const canvas = canvases[i];
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const b64 = dataUrl.split(',')[1];
+        const bin = atob(b64);
+        const imgBytes = new Uint8Array(bin.length);
+        for (let j = 0; j < bin.length; j++) imgBytes[j] = bin.charCodeAt(j);
+
+        const pageId = 3 + i * 3;
+        const imgId = pageId + 1;
+        const contId = pageId + 2;
+
+        startObj(pageId);
+        pushStr(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contId} 0 R >>\nendobj\n`);
+
+        startObj(imgId);
+        pushStr(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+        pushBytes(imgBytes);
+        pushStr('\nendstream\nendobj\n');
+
+        const contentStream = `q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n`;
+        startObj(contId);
+        pushStr(`<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+      }
+
+      const xrefPos = offset;
+      const totalObjs = 3 + pageCount * 3;
+      pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+      for (let i = 1; i < totalObjs; i++) {
+        pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      }
+      pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+      const out = new Uint8Array(offset);
+      let pos = 0;
+      for (const c of chunks) {
+        out.set(c, pos);
+        pos += c.length;
+      }
+      return out;
+    }
+
+    function generateAllPaymentsPdf(data) {
+      const W = 1190;
+      const H = 1684;
+      const PAD = 64;
+      const canvases = [];
+      let ctx = null;
+      let y = 0;
+
+      function newPage(isFirst = false) {
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, W, H);
+        canvases.push(c);
+        ctx = cx;
+
+        if (isFirst) {
+          cx.fillStyle = '#0f4c81';
+          cx.fillRect(PAD, 48, W - PAD * 2, 108);
+          cx.fillStyle = '#ffffff';
+          cx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          cx.fillText('ÇORUM MESEM - ÖDENECEK ÜCRETLER LİSTESİ', PAD + 24, 96);
+          cx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          cx.fillStyle = '#e0f2fe';
+          cx.fillText(`Öğretmen: ${data.teacher.name}   •   Dönem: ${data.periodTitle || 'Ödeme Listesi'}`, PAD + 24, 134);
+          y = 188;
+        } else {
+          cx.fillStyle = '#64748b';
+          cx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          cx.fillText(`${data.teacher.name} — Ödenecek Ücretler Listesi (Devam)`, PAD, 56);
+          y = 90;
+        }
+      }
+
+      function ensureSpace(needed) {
+        if (y + needed > H - 70) newPage(false);
+      }
+
+      newPage(true);
+
+      let grandTotal = 0;
+      let totalStudents = 0;
+
+      for (const biz of data.businesses) {
+        ensureSpace(120);
+        // İşletme Başlık Bandı
+        ctx.fillStyle = '#eff6ff';
+        ctx.fillRect(PAD, y, W - PAD * 2, 46);
+        ctx.strokeStyle = '#bfdbfe';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(PAD, y, W - PAD * 2, 46);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        const bizTitle = biz.business_name.length > 62 ? biz.business_name.slice(0, 60) + '…' : biz.business_name;
+        ctx.fillText(bizTitle, PAD + 14, y + 30);
+
+        ctx.fillStyle = '#0f4c81';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Toplam: ${fmtMoney(biz.total_expected)}`, W - PAD - 14, y + 30);
+        ctx.textAlign = 'left';
+        y += 54;
+
+        // Tablo Başlığı
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('Sıra', PAD + 10, y + 20);
+        ctx.fillText('Öğrenci Adı Soyadı', PAD + 70, y + 20);
+        ctx.fillText('Ödeme Günü', PAD + 660, y + 20);
+        ctx.fillText('Devamsız', PAD + 810, y + 20);
+        ctx.textAlign = 'right';
+        ctx.fillText('Ödenecek Tutar', W - PAD - 14, y + 20);
+        ctx.textAlign = 'left';
+        y += 28;
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(PAD, y);
+        ctx.lineTo(W - PAD, y);
+        ctx.stroke();
+        y += 6;
+
+        biz.students.forEach((st, idx) => {
+          ensureSpace(38);
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(PAD, y, W - PAD * 2, 34);
+          }
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(String(idx + 1), PAD + 14, y + 24);
+          const stuName = st.student_name.length > 42 ? st.student_name.slice(0, 40) + '…' : st.student_name;
+          ctx.fillText(stuName, PAD + 70, y + 24);
+          ctx.fillText(String(st.paid_days ?? 0), PAD + 700, y + 24);
+          ctx.fillText(String(st.absent_days ?? 0), PAD + 840, y + 24);
+          ctx.font = 'bold 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(fmtMoney(st.expected_amount), W - PAD - 14, y + 24);
+          ctx.textAlign = 'left';
+          y += 36;
+          totalStudents++;
+        });
+
+        grandTotal += Number(biz.total_expected || 0);
+        y += 18;
+      }
+
+      ensureSpace(76);
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fillRect(PAD, y, W - PAD * 2, 58);
+      ctx.strokeStyle = '#86efac';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(PAD, y, W - PAD * 2, 58);
+      ctx.fillStyle = '#166534';
+      ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`GENEL TOPLAM (${data.businesses.length} İşletme, ${totalStudents} Öğrenci)`, PAD + 18, y + 37);
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtMoney(grandTotal), W - PAD - 18, y + 37);
+      ctx.textAlign = 'left';
+
+      // Sayfa numaraları
+      canvases.forEach((c, idx) => {
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#94a3b8';
+        cx.font = '500 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        cx.textAlign = 'right';
+        cx.fillText(`Sayfa ${idx + 1} / ${canvases.length}`, W - PAD, H - 28);
+        cx.textAlign = 'left';
+      });
+
+      return buildPdfFromCanvases(canvases);
+    }
+
+    document.getElementById('downloadAllPaymentsPdfBtn').addEventListener('click', () => {
+      if (!currentData || !currentData.businesses || !currentData.businesses.length) {
+        showToast('İndirilecek ödeme kaydı bulunamadı.');
+        return;
+      }
+      const btn = document.getElementById('downloadAllPaymentsPdfBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'PDF Hazırlanıyor...';
+      try {
+        const pdfBytes = generateAllPaymentsPdf(currentData);
+        const blob = new Blob([pdfBytes], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Odenecek_Tutarlar_Listesi.pdf';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+        showToast('Ödenecek tutarlar listesi (PDF) indiriliyor...');
+      } catch (err) {
+        showToast(err.message || 'PDF oluşturulurken hata oluştu.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    });
+
+    let activeGuideKey = 'fesih-dilekcesi';
+
+    const DOC_CONFIG = {
+      'fesih-dilekcesi': {
+        publicPath: '/FesihDilekcesi.pdf',
+        downloadPath: '/download/fesih-dilekcesi',
+        filename: 'FesihDilekcesi.pdf',
+        title: 'Fesih Dilekçesi',
+        text: 'İşletmelerde Beceri Eğitimi Sözleşmesi Fesih Bildirimi',
+        flowColor: '#e11d48',
+        steps: [
+          { title: 'Belgeyi İndirin veya Paylaşın', desc: 'Aşağıdaki butonlardan PDF dosyasını cihazınıza indirebilir ya da doğrudan WhatsApp üzerinden gönderebilirsiniz.' },
+          { title: 'Öğrenci & Veli / İşveren Bilgileri', desc: 'Öğrencinin adı-soyadı, meslek dalı, sınıf-kayıt no ve fesih sebebi ilgili kutucuklara doldurulup imzalanır.' },
+          { title: 'Okul Müdürlüğüne Teslim', desc: 'Fesih durumu, sözleşmenin feshi tarihinden itibaren 3 iş günü içinde okul müdürlüğüne yazılı olarak bildirilir.' },
+        ],
+      },
+      'veli-onay-kilavuzu': {
+        publicPath: '/E-MESEM-Veli-Onay-Kilavuzu.pdf',
+        downloadPath: '/download/veli-onay-kilavuzu',
+        filename: 'E-MESEM-Veli-Onay-Sureci.pdf',
+        title: 'Veli Onay Süreci',
+        text: 'E-MESEM Veli Onay Süreci Kılavuzu',
+        flowColor: '#0d9488',
+        steps: [
+          { title: 'Arama Motoru', desc: 'Google arama motoru açılır ve arama çubuğuna "e-mesem" yazılır.' },
+          { title: 'Web Sitesi Girişi', desc: 'Arama sonuçlarından resmi web adresi olan www.emesem.gov.tr sitesine giriş yapılır.' },
+          { title: 'e-Devlet ile Giriş', desc: 'Sağ üst köşede bulunan üç çizgi simgesine tıklanır ve e-Devlet şifresi ile sisteme giriş yapılır.' },
+          { title: 'Kişisel Bilgiler (1. Tıklama)', desc: 'Sol üst köşede yer alan "Kişisel Bilgiler" seçeneğine tıklanarak menü açılır.' },
+          { title: 'Kişisel Bilgiler (2. Tıklama)', desc: 'Açılan ekranda "Kişisel Bilgiler" sekmesine ikinci kez tıklanarak alt sekmelerin açılması sağlanır.' },
+          { title: 'İşletme Bilgileri', desc: 'Aşağıda açılan alt sekmeler arasından "Öğrenci işletme bilgilerine" giriş yapılır.' },
+          { title: 'Doğum Tarihi Girişi', desc: 'Ekranın üst kısmında yer alan sorgula butonunun yanındaki kutucuğa velinin doğum tarihi gün/ay/yıl şeklinde yazılır.' },
+          { title: 'Sorgulama İşlemi', desc: 'Doğum tarihi girildikten sonra hemen yanındaki Sorgula butonuna tıklanarak bilgiler listelenir.' },
+          { title: 'Öğrenci Seçimi', desc: 'Alt kısımda listelenen aile üye bilgilerinden ilgili öğrenci bulunur ve işaretlenir.' },
+          { title: 'Onaylama ve Tamamlama', desc: 'Ekranın sağ tarafında bulunan yeşil Onayla butonuna tıklanarak işlem güvenle sonlandırılır.' },
+        ],
+      },
+      'isletme-onay-kilavuzu': {
+        publicPath: '/E-MESEM-Isletme-Onay-Kilavuzu.pdf',
+        downloadPath: '/download/isletme-onay-kilavuzu',
+        filename: 'E-MESEM-Isletme-Onay-Sureci.pdf',
+        title: 'İşletme Onay Süreci',
+        text: 'E-MESEM İşletme Onay Süreci Kılavuzu',
+        flowColor: '#4f46e5',
+        steps: [
+          { title: 'Arama Motoru', desc: 'Google arama motoruna "e-mesem" yazılır.' },
+          { title: 'Web Sitesi Girişi', desc: 'Resmi web adresi olan www.emesem.gov.tr sitesine giriş yapılır.' },
+          { title: 'e-Devlet ile Giriş', desc: 'Sağ üst köşedeki üç çizgiye tıklanarak e-Devlet şifresi ile sisteme giriş yapılır.' },
+          { title: 'Kişisel Bilgiler', desc: 'Sol üst köşede yer alan "Kişisel Bilgiler" seçeneğine tıklanır.' },
+          { title: 'Alt Sekmelerin Açılması', desc: 'Açılan ekranda "Kişisel Bilgiler" sekmesine ikinci kez tıklanarak alt sekmeler açılır.' },
+          { title: 'Usta Öğretici İşletme Bilgileri', desc: 'Aşağıda açılan sekmelerden "Usta Öğretici İşletme Bilgileri" seçilir.' },
+          { title: 'Onaylama', desc: 'Sağ taraftaki yeşil Onayla butonuna tıklanarak işlem sonlandırılır.' },
+        ],
+      },
+    };
+
+    function renderGuideView(docKey) {
+      const doc = DOC_CONFIG[docKey];
+      if (!doc) return;
+      activeGuideKey = docKey;
+      document.getElementById('guideViewTitle').textContent = doc.title;
+
+      const isFesih = docKey === 'fesih-dilekcesi';
+      const primaryBtn = document.getElementById('guideDownloadBtn');
+      primaryBtn.classList.toggle('hidden', !isFesih);
+      document.getElementById('guideActions').style.gridTemplateColumns = isFesih ? '1fr 1fr' : '1fr';
+
+      const container = document.getElementById('guideDiagramContainer');
+      const html = doc.steps
+        .map((st, i) => {
+          const arrow = i < doc.steps.length - 1 ? '<div class="diagram-arrow">↓</div>' : '';
+          return `
+            <div class="diagram-node" style="--flow-color: ${doc.flowColor};">
+              <div class="diagram-step-num">${i + 1}</div>
+              <div>
+                <div class="diagram-step-title">${escapeHtml(st.title)}</div>
+                <div class="diagram-step-desc">${escapeHtml(st.desc)}</div>
+              </div>
+            </div>
+            ${arrow}
+          `;
+        })
+        .join('');
+      container.innerHTML = `<div class="diagram-flow">${html}</div>`;
+    }
+
+    document.getElementById('tilePayment').addEventListener('click', () => {
+      if (!currentData || currentData.dataEntryOpen === false) {
+        document.getElementById('closedNoticeModal').classList.remove('hidden');
+        return;
+      }
+      setActiveSubView('payment');
+    });
+
+    document.getElementById('tileFesih').addEventListener('click', () => setActiveSubView('guide', 'fesih-dilekcesi'));
+    document.getElementById('tileVeli').addEventListener('click', () => setActiveSubView('guide', 'veli-onay-kilavuzu'));
+    document.getElementById('tileIsletme').addEventListener('click', () => setActiveSubView('guide', 'isletme-onay-kilavuzu'));
+
+    document.getElementById('backFromPaymentBtn').addEventListener('click', () => setActiveSubView('hub'));
+    document.getElementById('backFromGuideBtn').addEventListener('click', () => setActiveSubView('hub'));
+
+    document.getElementById('guideDownloadBtn').addEventListener('click', async () => {
+      const doc = DOC_CONFIG[activeGuideKey];
+      if (!doc) return;
+      const btn = document.getElementById('guideDownloadBtn');
       const origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'İndiriliyor...';
       try {
-        const res = await fetch('/download/fesih-dilekcesi', { cache: 'no-store' });
+        const res = await fetch(doc.downloadPath, { cache: 'no-store' });
         if (!res.ok) throw new Error('Dosya indirilemedi.');
-        const blob = await res.blob();
+        const buf = await res.arrayBuffer();
+        const blob = new Blob([buf], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'FesihDilekcesi.pdf';
+        a.download = doc.filename;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
@@ -1326,7 +2115,7 @@
           URL.revokeObjectURL(url);
           a.remove();
         }, 1500);
-        showToast('Fesih dilekçesi indiriliyor...');
+        showToast(`${doc.title} indiriliyor...`);
       } catch (err) {
         showToast(err.message || 'İndirme sırasında hata oluştu.');
       } finally {
@@ -1335,32 +2124,34 @@
       }
     });
 
-    document.getElementById('shareFesihWaBtn').addEventListener('click', async () => {
-      const btn = document.getElementById('shareFesihWaBtn');
-      const pdfUrl = `${window.location.origin}/FesihDilekcesi.pdf`;
+    document.getElementById('guideWaBtn').addEventListener('click', async () => {
+      const doc = DOC_CONFIG[activeGuideKey];
+      if (!doc) return;
+      const btn = document.getElementById('guideWaBtn');
+      const pdfUrl = `${window.location.origin}${doc.publicPath}`;
       const origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Hazırlanıyor...';
       try {
         if (navigator.share) {
-          const res = await fetch('/FesihDilekcesi.pdf', { cache: 'no-store' });
+          const res = await fetch(doc.publicPath, { cache: 'no-store' });
           if (!res.ok) throw new Error('Dosya alınamadı.');
           const blob = await res.blob();
-          const file = new File([blob], 'FesihDilekcesi.pdf', { type: 'application/pdf' });
+          const file = new File([blob], doc.filename, { type: 'application/pdf' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: 'Fesih Dilekçesi',
-              text: 'İşletmelerde Beceri Eğitimi Sözleşmesi Fesih Bildirimi',
+              title: doc.title,
+              text: doc.text,
             });
             return;
           }
         }
-        const waUrl = `https://wa.me/?text=${encodeURIComponent('Fesih Dilekçesi (PDF): ' + pdfUrl)}`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF): ' + pdfUrl)}`;
         window.open(waUrl, '_blank', 'noopener');
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        const waUrl = `https://wa.me/?text=${encodeURIComponent('Fesih Dilekçesi (PDF): ' + pdfUrl)}`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF): ' + pdfUrl)}`;
         window.open(waUrl, '_blank', 'noopener');
       } finally {
         btn.disabled = false;
