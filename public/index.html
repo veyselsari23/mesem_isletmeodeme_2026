@@ -688,9 +688,9 @@
           </div>
         </div>
         <div class="fesih-actions">
-          <a id="downloadFesihBtn" href="/FesihDilekcesi.pdf" download="FesihDilekcesi.pdf" class="btn btn-sm btn-outline">
+          <button id="downloadFesihBtn" type="button" class="btn btn-sm btn-outline">
             📥 İndir
-          </a>
+          </button>
           <button id="shareFesihWaBtn" type="button" class="btn btn-sm btn-success" style="background:#16a34a;">
             💬 WhatsApp'a Gönder
           </button>
@@ -1304,6 +1304,35 @@
 
     document.getElementById('retryStatusBtn').addEventListener('click', () => {
       init();
+    });
+
+    document.getElementById('downloadFesihBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('downloadFesihBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'İndiriliyor...';
+      try {
+        const res = await fetch('/download/fesih-dilekcesi', { cache: 'no-store' });
+        if (!res.ok) throw new Error('Dosya indirilemedi.');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'FesihDilekcesi.pdf';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 1500);
+        showToast('Fesih dilekçesi indiriliyor...');
+      } catch (err) {
+        showToast(err.message || 'İndirme sırasında hata oluştu.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     document.getElementById('shareFesihWaBtn').addEventListener('click', async () => {

@@ -49,6 +49,11 @@ app.use('/api', (_req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/download/fesih-dilekcesi', (_req, res) => {
+  const filePath = path.join(__dirname, 'public', 'FesihDilekcesi.pdf');
+  res.download(filePath, 'FesihDilekcesi.pdf');
+});
+
 // In-memory admin sessions (7 days)
 const adminSessions = new Map();
 const adminSseClients = new Set();
