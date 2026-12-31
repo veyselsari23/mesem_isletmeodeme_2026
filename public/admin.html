@@ -5,12 +5,29 @@
   <meta name="viewport" content="width=1240" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <title>Yönetim Paneli — Mesem Bilsis Dekont Takip Sistemi</title>
+  <script>
+    (function () {
+      var t = localStorage.getItem('mesem_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css" />
   <style>
     html, body {
       min-width: 1200px;
-      background: #f4f7fb;
-      color: #0f172a;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.08), transparent 45%),
+        radial-gradient(circle at 85% 32%, rgba(16, 185, 129, 0.07), transparent 45%),
+        linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    html[data-theme="dark"], html[data-theme="dark"] body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.04), transparent 45%),
+        radial-gradient(circle at 85% 35%, rgba(45, 212, 191, 0.05), transparent 45%),
+        linear-gradient(180deg, #050507 0%, #0b0c10 100%);
+      color: var(--text);
     }
     .admin-container {
       max-width: 1280px;
@@ -19,22 +36,24 @@
     }
     /* Hero + Attached Tab Shell */
     .hero-shell {
-      border-radius: 16px;
+      border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 4px 20px rgba(11, 25, 56, 0.08);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       margin-bottom: 22px;
-      background: #ffffff;
+      background: var(--surface);
     }
     .hero-banner {
-      background: linear-gradient(135deg, #0b1938 0%, #10244d 58%, #163063 100%);
-      color: #ffffff;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(204, 251, 241, 0.38) 100%);
+      color: var(--text);
       padding: 22px 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 24px;
       position: relative;
+    }
+    html[data-theme="dark"] .hero-banner {
+      background: linear-gradient(135deg, rgba(15, 16, 20, 0.96) 0%, rgba(45, 212, 191, 0.08) 100%);
     }
     .hero-left {
       display: flex;
@@ -58,13 +77,12 @@
     .hero-avatar {
       width: 56px;
       height: 56px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 2px solid rgba(96, 165, 250, 0.45);
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       padding: 5px;
       object-fit: contain;
       flex-shrink: 0;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
     .hero-title-row {
       display: flex;
@@ -75,20 +93,21 @@
     .hero-title {
       margin: 0;
       font-size: 20px;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.01em;
+      color: var(--text);
     }
     .hero-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 11px;
-      border-radius: 999px;
+      padding: 4px 10px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #e2e8f0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
       white-space: nowrap;
     }
     .hero-meta-row {
@@ -103,20 +122,19 @@
       align-items: center;
       gap: 5px;
       padding: 5px 11px;
-      border-radius: 8px;
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 600;
-      color: #e2e8f0;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.15s, color 0.15s;
     }
     .hero-action-link:hover {
-      background: rgba(255, 255, 255, 0.18);
-      color: #ffffff;
+      background: var(--surface-2);
     }
     .hero-stats-grid {
       display: grid;
@@ -125,9 +143,9 @@
       flex-shrink: 0;
     }
     .hero-stat-tile {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
@@ -136,13 +154,13 @@
     }
     .hero-stat-val {
       font-size: 22px;
-      font-weight: 800;
+      font-weight: 700;
       line-height: 1.1;
-      color: #ffffff;
+      color: var(--text);
     }
     .hero-stat-lbl {
       font-size: 11.5px;
-      color: #cbd5e1;
+      color: var(--muted);
       margin-top: 6px;
       display: flex;
       align-items: center;
@@ -152,8 +170,8 @@
     .tabs {
       display: flex;
       align-items: stretch;
-      background: #ffffff;
-      border-top: 1px solid #e6ecf5;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
       padding: 0 12px;
       overflow-x: auto;
     }
@@ -164,7 +182,7 @@
       padding: 13px 20px;
       font-weight: 600;
       font-size: 13.5px;
-      color: #475569;
+      color: var(--muted);
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
@@ -175,13 +193,13 @@
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .tab-btn:hover {
-      background: #f8fafc;
-      color: #0f172a;
+      background: var(--surface-2);
+      color: var(--text);
     }
     .tab-btn.active {
-      color: #2563eb;
-      background: #eff6ff;
-      border-bottom-color: #2563eb;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-bottom-color: var(--primary);
     }
     .tab-ico {
       font-size: 16px;
@@ -197,24 +215,24 @@
     .page-head-title {
       margin: 0;
       font-size: 20px;
-      font-weight: 800;
-      color: #0f172a;
+      font-weight: 700;
+      color: var(--text);
     }
     .breadcrumb {
       font-size: 12.5px;
-      color: #64748b;
+      color: var(--muted);
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .breadcrumb strong {
-      color: #0f172a;
+      color: var(--text);
       font-weight: 600;
     }
     .summary-strip {
-      background: #ffffff;
-      border: 1px solid #e6ecf5;
-      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 16px 20px;
       margin-bottom: 18px;
       display: flex;
@@ -222,7 +240,6 @@
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .summary-strip-left {
       display: flex;
@@ -233,9 +250,9 @@
     .summary-icon-box {
       width: 44px;
       height: 44px;
-      border-radius: 12px;
-      background: #0b1938;
-      color: #ffffff;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -244,10 +261,10 @@
     }
     .summary-kicker {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #64748b;
+      color: var(--muted);
     }
     .summary-main {
       display: flex;
@@ -264,9 +281,8 @@
     }
     .kpi-card {
       padding: 16px 18px;
-      border-radius: 16px;
-      border: 1px solid #e6ecf5;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border-radius: 10px;
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       gap: 14px;
@@ -274,10 +290,9 @@
     .kpi-circle {
       width: 44px;
       height: 44px;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: #2563eb;
-      border: 1px solid #dbeafe;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -285,35 +300,48 @@
       flex-shrink: 0;
     }
     .kpi-circle.green {
-      background: #f0fdf4;
-      color: #16a34a;
-      border-color: #dcfce7;
+      background: var(--success-soft);
+      color: var(--success);
     }
     .kpi-circle.amber {
-      background: #fffbeb;
-      color: #d97706;
-      border-color: #fef3c7;
+      background: var(--warning-soft);
+      color: var(--warning);
     }
     .kpi-label {
       font-size: 11.5px;
-      color: #64748b;
-      font-weight: 700;
+      color: var(--muted);
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
     .kpi-val {
       font-size: 21px;
-      font-weight: 800;
+      font-weight: 700;
       margin-top: 2px;
-      color: #0f172a;
+      color: var(--text);
+    }
+    html[data-theme="dark"] table,
+    html[data-theme="dark"] th,
+    html[data-theme="dark"] td {
+      border-color: var(--border);
+      color: var(--text);
+    }
+    html[data-theme="dark"] th {
+      background: var(--surface-2) !important;
+      color: var(--muted) !important;
+    }
+    html[data-theme="dark"] tr:hover td {
+      background: var(--surface-2) !important;
     }
     .upload-hero-card {
-      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 60%);
-      border: 1px solid #dbeafe;
-      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(15, 118, 110, 0.05) 0%, var(--surface) 60%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 22px 24px;
       margin-bottom: 20px;
-      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.05);
+    }
+    html[data-theme="dark"] .upload-hero-card {
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.07) 0%, var(--surface) 60%);
     }
     .two-col {
       display: grid;
@@ -360,7 +388,7 @@
       letter-spacing: 0.03em;
     }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f8fafc; }
+    tr:hover td { background: var(--surface-2); }
 
     .toolbar {
       display: flex;
@@ -531,8 +559,8 @@
       margin-top: 12px;
     }
     .non-filler-item {
-      border: 1px solid #fecaca;
-      background: #fff5f5;
+      border: 1px solid var(--border);
+      background: var(--danger-soft);
       border-radius: 10px;
       padding: 12px;
       display: flex;
@@ -569,7 +597,7 @@
             <div>
               <div class="hero-title-row">
                 <h1 class="hero-title">Mesem Bilsis Dekont Takip</h1>
-                <span class="hero-pill" style="background:#ffffff; color:#0b1938; border-color:#ffffff;">🛡️ Yönetim Paneli</span>
+                <span class="hero-pill" style="background:var(--primary-soft); color:var(--primary); border-color:var(--border);">🛡️ Yönetim Paneli</span>
               </div>
               <div class="hero-meta-row">
                 <span id="headerPeriodBadge" class="hero-pill"></span>
@@ -581,7 +609,9 @@
 
           <div class="hero-right">
             <div class="hero-top-actions">
-              <button id="headerLanBadge" type="button" class="hero-action-link hidden" title="Kopyalamak için tıklayın" style="background: rgba(34,197,94,0.16); color:#bbf7d0; border-color: rgba(74,222,128,0.35);"></button>
+              <button id="dataEntryToggleBtn" type="button" class="btn btn-sm" style="min-height:34px; padding:6px 14px; font-size:12.5px; font-weight:700;">🟢 Veri Girişi: AÇIK (Kapat)</button>
+              <button id="headerLanBadge" type="button" class="hero-action-link hidden" title="Kopyalamak için tıklayın" style="background: var(--success-soft); color: var(--success); border-color: var(--border);"></button>
+              <button id="adminThemeBtn" type="button" class="hero-action-link" title="Tema Değiştir">🌙 Koyu</button>
               <a href="/" class="hero-action-link">📱 Mobil Görünüm</a>
               <button id="adminLogoutBtn" class="hero-action-link" type="button">🚪 Çıkış</button>
             </div>
@@ -609,7 +639,7 @@
         <nav class="tabs">
           <button class="tab-btn active" data-tab="overview" type="button">
             <span class="tab-ico">📁</span>
-            <span>Dosya Yükle &amp; İndir</span>
+            <span>Ödeme Yönetimi</span>
           </button>
           <button class="tab-btn" data-tab="reports" type="button">
             <span class="tab-ico">📊</span>
@@ -637,7 +667,7 @@
           <span>/</span>
           <span>Yönetim Paneli</span>
           <span>/</span>
-          <strong id="breadcrumbActive">Dosya Yükle &amp; İndir</strong>
+          <strong id="breadcrumbActive">Ödeme Yönetimi</strong>
         </div>
       </div>
 
@@ -649,16 +679,16 @@
         <div class="summary-strip-left">
           <div class="summary-icon-box">📄</div>
           <div>
-            <div class="summary-kicker">Aktif Ödeme Listesi</div>
+            <div class="summary-kicker">Panelde İncelenen Dönem</div>
             <div class="summary-main">
-              <strong id="activeFileLabel" style="font-size:16px; color:#0f172a;">Yükleniyor...</strong>
-              <button id="dataEntryToggleBtn" type="button" class="btn btn-sm btn-success" style="min-height:30px; padding:4px 12px; border-radius:999px; font-size:12px;">🟢 Veri Girişi: AÇIK</button>
+              <strong id="activeFileLabel" style="font-size:16px; color:var(--text);">Yükleniyor...</strong>
+              <select id="adminPeriodSelect" class="select" style="width:auto; min-height:32px; padding:4px 10px; font-size:13px;"></select>
             </div>
           </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <a id="headerOriginalLink" href="/api/admin/export-original" class="btn btn-sm btn-outline" style="border-color:#cbd5e1;">📄 Orijinal Listeyi İndir</a>
-          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-primary" style="background:#2563eb;">✅ Doldurulmuş Listeyi İndir</a>
+          <a id="headerOriginalLink" href="/api/admin/export-original" class="btn btn-sm btn-outline">📄 Orijinal Listeyi İndir</a>
+          <a id="headerExportLink" href="/api/admin/export?mode=entered_or_zero" class="btn btn-sm btn-primary">✅ Doldurulmuş Listeyi İndir</a>
           <button id="deleteActiveListBtn" type="button" class="btn btn-sm btn-danger-outline hidden">🗑 Aktif Listeyi Sil</button>
         </div>
       </div>
@@ -717,15 +747,43 @@
               <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#2563eb; margin-bottom:3px;">Yeni Dönem Başlat</div>
               <h3 style="margin:0; font-size:17px;">1. Öğrenci Ödeme Listesini Yükle</h3>
             </div>
-            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline" style="background:#fff;">📥 Örnek Şablon İndir (.xls)</a>
+            <a href="/api/admin/template.xls" class="btn btn-sm btn-outline">📥 Örnek Şablon İndir (.xls)</a>
           </div>
-          <p class="desc" style="margin:0 0 14px; font-size:13.5px; color:#475569;">
+          <p class="desc" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);">
             Diğer sistemden aldığınız ödeme listesini (<code>.xls</code> / <code>.xlsx</code>) yükleyin. Sistem doğrudan bu dosyayı aktif eder ve öğretmenlerin sahadan doldurmasını bekler.
           </p>
           <form id="createPeriodForm" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-            <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" style="flex:1; min-width:260px; background:#fff;" required />
-            <button type="submit" class="btn btn-primary" style="background:#2563eb;">Dosyayı Yükle ve Aktif Et</button>
+            <input id="newPeriodPayment" class="input" type="file" accept=".xls,.xlsx" style="flex:1; min-width:260px;" required />
+            <button type="submit" class="btn btn-primary">Dosyayı Yükle ve Aktif Et</button>
           </form>
+        </div>
+
+        <!-- Kayıtlı Dönemler (Arşiv ve Aktif Dönem Yönetimi) -->
+        <div class="card" style="padding:18px 20px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:16px;">📚 Kayıtlı Dönemler (Arşiv)</h3>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:2px;">
+                Eski dönemleri silmeden inceleyebilir, istediğiniz dönemi yönetici şifresiyle tekrar aktif edebilirsiniz.
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dönem / Dosya Adı</th>
+                  <th>Durum</th>
+                  <th>Öğrenci / İşlenen</th>
+                  <th>Beklenen / İşlenen Tutar</th>
+                  <th style="text-align:right;">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="periodsArchiveBody">
+                <tr><td colspan="5" style="text-align:center; color:var(--muted);">Yükleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -993,6 +1051,21 @@
     </div>
   </div>
 
+  <!-- Activate Period Confirm Modal -->
+  <div id="activatePeriodModal" class="modal-backdrop hidden no-print">
+    <div class="modal-box" style="text-align:left;">
+      <h3 style="margin:0 0 8px; color:var(--primary);">Dönemi Aktif Yap</h3>
+      <p id="activatePeriodDesc" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);"></p>
+      <div id="activatePeriodErr" class="badge badge-danger hidden" style="width:100%; justify-content:center; padding:8px; margin-bottom:12px;"></div>
+      <form id="activatePeriodForm" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button id="activatePeriodCancel" type="button" class="btn btn-outline btn-sm">Vazgeç</button>
+          <button type="submit" class="btn btn-success btn-sm">✅ Evet, Aktif Yap</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Delete Period Password Modal -->
   <div id="deletePeriodModal" class="modal-backdrop hidden no-print">
     <div class="modal-box" style="text-align:left;">
@@ -1128,10 +1201,24 @@
       const data = await api('/api/admin/periods');
       allPeriods = data.periods || [];
       const active = allPeriods.find((p) => p.is_active) || allPeriods[0];
-      selectedPeriodId = active ? active.id : null;
+      if (!selectedPeriodId || !allPeriods.some((p) => p.id === selectedPeriodId)) {
+        selectedPeriodId = active ? active.id : null;
+      }
+      const viewing = allPeriods.find((p) => p.id === selectedPeriodId) || active;
 
-      document.getElementById('activeFileLabel').textContent = active
-        ? `${active.name}${active.payment_file_name ? ' • ' + active.payment_file_name : ''}`
+      const pSel = document.getElementById('adminPeriodSelect');
+      if (allPeriods.length) {
+        pSel.innerHTML = allPeriods
+          .map((p) => `<option value="${p.id}" ${p.id === selectedPeriodId ? 'selected' : ''}>${escapeHtml(p.name)}${p.is_active ? ' (Aktif)' : ''}</option>`)
+          .join('');
+        pSel.classList.remove('hidden');
+      } else {
+        pSel.innerHTML = '';
+        pSel.classList.add('hidden');
+      }
+
+      document.getElementById('activeFileLabel').textContent = viewing
+        ? `${viewing.name}${viewing.payment_file_name ? ' • ' + viewing.payment_file_name : ''}`
         : 'Henüz dosya yüklenmedi';
 
       const pidQ = selectedPeriodId ? `&periodId=${selectedPeriodId}` : '';
@@ -1141,14 +1228,109 @@
         : '/api/admin/export-original';
 
       const delBtn = document.getElementById('deleteActiveListBtn');
-      if (active) {
+      if (viewing) {
         delBtn.classList.remove('hidden');
-        delBtn.onclick = () => openDeletePeriodModal(active);
+        delBtn.onclick = () => openDeletePeriodModal(viewing);
       } else {
         delBtn.classList.add('hidden');
         delBtn.onclick = null;
       }
+
+      renderPeriodsArchive();
     }
+
+    function renderPeriodsArchive() {
+      const tbody = document.getElementById('periodsArchiveBody');
+      if (!tbody) return;
+      if (!allPeriods.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:18px;">Henüz kayıtlı dönem yok.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      for (const p of allPeriods) {
+        const isViewing = p.id === selectedPeriodId;
+        const tr = document.createElement('tr');
+        const created = p.created_at ? new Date(p.created_at).toLocaleDateString('tr-TR') : '';
+        tr.innerHTML = `
+          <td>
+            <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+            <div style="font-size:12px; color:var(--muted);">${escapeHtml(p.payment_file_name || '')} ${created ? '• ' + created : ''}</div>
+          </td>
+          <td>
+            ${p.is_active ? '<span class="badge badge-success">● Aktif (Yayında)</span>' : '<span class="badge badge-neutral">Arşiv</span>'}
+            ${isViewing ? '<span class="badge badge-info" style="margin-left:4px;">İnceleniyor</span>' : ''}
+          </td>
+          <td><strong>${p.entered_count || 0}</strong> / ${p.total_students || 0}</td>
+          <td>
+            <div>${fmtMoney(p.total_expected)}</div>
+            <div style="font-size:12px; color:var(--success); font-weight:600;">İşlenen: ${fmtMoney(p.total_entered)}</div>
+          </td>
+          <td style="text-align:right; white-space:nowrap;">
+            <div style="display:inline-flex; gap:6px;">
+              <button type="button" class="btn btn-sm btn-outline inspect-period-btn">👁️ İncele</button>
+              <a href="/api/admin/export?mode=entered_or_zero&periodId=${p.id}" class="btn btn-sm btn-primary">📥 İndir</a>
+              ${p.is_active ? '' : '<button type="button" class="btn btn-sm btn-success activate-period-btn">✅ Aktif Yap</button>'}
+              <button type="button" class="btn btn-sm btn-danger-outline delete-period-btn">🗑 Sil</button>
+            </div>
+          </td>
+        `;
+        tr.querySelector('.inspect-period-btn').addEventListener('click', async () => {
+          selectedPeriodId = p.id;
+          await refreshAll();
+          const payTabBtn = document.querySelector('.tab-btn[data-tab="payments"]');
+          if (payTabBtn) payTabBtn.click();
+          showToast(`${p.name} dönemi inceleniyor.`);
+        });
+        const actBtn = tr.querySelector('.activate-period-btn');
+        if (actBtn) {
+          actBtn.addEventListener('click', () => openActivatePeriodModal(p));
+        }
+        tr.querySelector('.delete-period-btn').addEventListener('click', () => openDeletePeriodModal(p));
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById('adminPeriodSelect').addEventListener('change', async (e) => {
+      selectedPeriodId = e.target.value ? Number(e.target.value) : null;
+      await refreshAll();
+    });
+
+    let pendingActivatePeriod = null;
+    function openActivatePeriodModal(period) {
+      pendingActivatePeriod = period;
+      document.getElementById('activatePeriodDesc').textContent = `"${period.name}" dönemini aktif yapmak istediğinizden emin misiniz? Öğretmenler mobil uygulamada yalnızca bu dönemi görecektir.`;
+      document.getElementById('activatePeriodErr').classList.add('hidden');
+      document.getElementById('activatePeriodModal').classList.remove('hidden');
+    }
+
+    document.getElementById('activatePeriodCancel').addEventListener('click', () => {
+      document.getElementById('activatePeriodModal').classList.add('hidden');
+      pendingActivatePeriod = null;
+    });
+    document.getElementById('activatePeriodModal').addEventListener('click', (e) => {
+      if (e.target.id === 'activatePeriodModal') {
+        document.getElementById('activatePeriodModal').classList.add('hidden');
+        pendingActivatePeriod = null;
+      }
+    });
+    document.getElementById('activatePeriodForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingActivatePeriod) return;
+      const errEl = document.getElementById('activatePeriodErr');
+      try {
+        await api(`/api/admin/periods/${pendingActivatePeriod.id}/activate`, {
+          method: 'POST',
+        });
+        selectedPeriodId = pendingActivatePeriod.id;
+        document.getElementById('activatePeriodModal').classList.add('hidden');
+        pendingActivatePeriod = null;
+        showToast('Seçilen dönem aktif edildi.');
+        await refreshAll();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
 
     async function refreshAll() {
       await loadPeriods();
@@ -1375,7 +1557,7 @@
               ? `<span style="font-weight:700; color:var(--success);">${fmtMoney(p.entered_amount)}</span>`
               : '<span class="badge badge-neutral">Bekliyor</span>'}
           </td>
-          <td>${p.dekont_received ? '<span class="badge badge-success">Geldi ✓</span>' : '-'}</td>
+          <td>${p.dekont_received ? '<span class="badge badge-success">Geldi ✓</span>' : (hasEntered ? '<span class="badge badge-warning">Dekont Yok</span>' : '-')}</td>
           <td style="font-size:12px; color:var(--muted); max-width:180px;">${escapeHtml(p.teacher_note || '')}</td>
         `;
 
@@ -1428,7 +1610,7 @@
               <td>${escapeHtml(p.teacher_name || 'Atanmamış')}</td>
               <td class="num">${fmtMoney(p.expected_amount)}</td>
               <td class="num">${hasEnt ? `<strong>${fmtMoney(p.entered_amount)}</strong>` : '<span class="muted">Bekliyor</span>'}</td>
-              <td>${p.dekont_received ? 'Geldi ✓' : '-'}</td>
+              <td>${p.dekont_received ? 'Geldi ✓' : (hasEnt ? 'Dekont Yok' : '-')}</td>
               <td>${escapeHtml(p.teacher_note || '')}</td>
             </tr>
           `;
@@ -1498,7 +1680,7 @@
 
     // Tabs
     const TAB_LABELS = {
-      overview: 'Dosya Yükle & İndir',
+      overview: 'Ödeme Yönetimi',
       reports: 'Raporlar & Grafikler',
       payments: 'Öğrenci Ödeme Listesi',
       unmatched: 'Hatalı Kayıtlar',
@@ -2019,6 +2201,20 @@
       } catch (err) {
         showToast(err.message);
       }
+    });
+
+    const THEME_KEY = 'mesem_theme';
+    function applyAdminTheme(theme) {
+      const t = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem(THEME_KEY, t);
+      const btn = document.getElementById('adminThemeBtn');
+      if (btn) btn.textContent = t === 'dark' ? '☀️ Açık' : '🌙 Koyu';
+    }
+    applyAdminTheme(localStorage.getItem(THEME_KEY) || 'light');
+    document.getElementById('adminThemeBtn').addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyAdminTheme(cur === 'dark' ? 'light' : 'dark');
     });
 
     checkAuth();

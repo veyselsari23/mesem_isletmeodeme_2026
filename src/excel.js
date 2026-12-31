@@ -9,6 +9,7 @@ const {
   setSetting,
   getActivePeriod,
   getPeriodById,
+  resolveUploadFilePath,
   maskTc,
   hashTc,
 } = require('./db');
@@ -388,9 +389,9 @@ function importPaymentFile(
       } else if (col.entered >= 0 && r[col.entered] !== '' && r[col.entered] !== null && r[col.entered] !== undefined) {
         let parsedEnt = Math.round(toNumber(r[col.entered]) * 100) / 100;
         if (parsedEnt > expectedAmt) parsedEnt = expectedAmt;
-        if (parsedEnt >= 0) {
+        if (parsedEnt > 0) {
           initialEntered = parsedEnt;
-          initialDekont = parsedEnt > 0 ? 1 : 0;
+          initialDekont = 1;
         }
       }
 
@@ -476,11 +477,12 @@ function importBothFiles({
 
 function exportUpdatedPaymentExcel({ periodId = null, mode = 'entered_or_zero' } = {}) {
   const period = getPeriodById(periodId);
-  if (!period || !period.payment_file_path || !fs.existsSync(period.payment_file_path)) {
+  const filePath = resolveUploadFilePath(period?.payment_file_path);
+  if (!period || !filePath) {
     throw new Error('Seçili dönem için ödeme listesi dosyası bulunamadı.');
   }
 
-  const wb = XLSX.readFile(period.payment_file_path, { raw: true });
+  const wb = XLSX.readFile(filePath, { raw: true });
   const sheetName = wb.SheetNames[0];
   const ws = wb.Sheets[sheetName];
 

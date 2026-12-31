@@ -838,6 +838,20 @@
       gap: 10px;
       margin-top: 6px;
     }
+    .btn-neon-pdf {
+      width: 100%;
+      background: rgba(2, 132, 199, 0.08);
+      border: 1.5px solid #0284c7;
+      color: #0369a1;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(2, 132, 199, 0.12);
+    }
+    html[data-theme="dark"] .btn-neon-pdf {
+      background: rgba(56, 189, 248, 0.10);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+    }
   </style>
 </head>
 <body>
@@ -1024,8 +1038,8 @@
           </div>
 
           <div id="paymentSection" style="display:flex; flex-direction:column; gap:14px;">
-            <button id="downloadAllPaymentsPdfBtn" type="button" class="btn btn-outline" style="width:100%; font-weight:700;">
-              📄 Tüm Ödeneceklerin Listesini İndir (PDF)
+            <button id="downloadAllPaymentsPdfBtn" type="button" class="btn btn-neon-pdf">
+              📄 İşletmelere Ödeyecekleri Tutarları Paylaş (PDF)
             </button>
 
             <div class="card" style="padding: 12px 14px;">
@@ -1456,6 +1470,15 @@
       pSel.classList.add('hidden');
 
       const isOpen = data.dataEntryOpen !== false;
+      const calcTotalStudents = (data.businesses || []).reduce((sum, b) => sum + b.students.length, 0);
+      const calcCompleted = (data.businesses || []).reduce(
+        (sum, b) => sum + b.students.filter((st) => st.entered_amount !== null && st.entered_amount !== undefined).length,
+        0
+      );
+      if (data.summary && isOpen) {
+        data.summary.studentCount = calcTotalStudents;
+        data.summary.completedCount = calcCompleted;
+      }
       updatePaymentTileState(isOpen, data.summary);
       document.getElementById('paymentSection').classList.toggle('hidden', !isOpen);
 
@@ -1468,12 +1491,12 @@
       }
 
       const s = data.summary;
-      const pct = s.studentCount > 0 ? Math.round((s.completedCount / s.studentCount) * 100) : 0;
-      document.getElementById('statDone').textContent = `${s.completedCount} / ${s.studentCount}`;
+      const pct = calcTotalStudents > 0 ? Math.round((calcCompleted / calcTotalStudents) * 100) : 0;
+      document.getElementById('statDone').textContent = `${calcCompleted} / ${calcTotalStudents}`;
       document.getElementById('statEntered').textContent = fmtMoney(s.totalEntered);
       document.getElementById('statProgressFill').style.width = `${pct}%`;
 
-      const isAllDone = s.studentCount > 0 && s.completedCount >= s.studentCount;
+      const isAllDone = calcTotalStudents > 0 && calcCompleted >= calcTotalStudents;
       document.getElementById('allDoneBanner').classList.toggle('hidden', !isAllDone);
       if (isAllDone && !prevAllDone) {
         document.getElementById('allDoneModal').classList.remove('hidden');
@@ -1508,7 +1531,10 @@
         renderedCount++;
 
         const isOpen = Boolean(q) || openBusinesses.has(biz.normalized_business);
-        const allDone = biz.completed_count === biz.students.length;
+        const bizPaidCount = biz.students.filter(
+          (st) => st.entered_amount !== null && st.entered_amount !== undefined
+        ).length;
+        const allDone = bizPaidCount === biz.students.length;
 
         const card = document.createElement('div');
         card.className = `biz-card ${isOpen ? 'open' : ''} ${allDone ? 'all-done' : ''}`;
@@ -1527,8 +1553,8 @@
             </div>
           </div>
           <div class="biz-right">
-            <span class="badge ${allDone ? 'badge-success' : biz.completed_count > 0 ? 'badge-info' : 'badge-warning'}">
-              ${biz.completed_count}/${biz.students.length} İşlendi
+            <span class="badge ${allDone ? 'badge-success' : bizPaidCount > 0 ? 'badge-info' : 'badge-warning'}">
+              ${bizPaidCount}/${biz.students.length} İşlendi
             </span>
             <span class="chevron">▼</span>
           </div>
@@ -1597,6 +1623,7 @@
 
         for (const st of filteredStudents) {
           const isEntered = st.entered_amount !== null && st.entered_amount !== undefined;
+          const isNoDekont = isEntered && Number(st.entered_amount) === 0;
           const isPartial = isEntered && Math.abs(Number(st.entered_amount) - Number(st.expected_amount)) >= 0.01;
           const row = document.createElement('div');
           row.className = `student-row ${isEntered ? (isPartial ? 'is-partial' : 'is-paid') : ''}`;
@@ -1604,9 +1631,10 @@
 
           let statusHtml = '';
           if (isEntered) {
+            const label = isNoDekont ? '✓ Dekont Yok (0,00 ₺)' : `✓ ${fmtMoney(st.entered_amount)}`;
             statusHtml = `
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
-                <span class="badge ${isPartial ? 'badge-warning' : 'badge-success'}" style="font-size:13px; padding:5px 10px;">✓ ${fmtMoney(st.entered_amount)}</span>
+                <span class="badge ${isPartial ? 'badge-warning' : 'badge-success'}" style="font-size:13px; padding:5px 10px;">${label}</span>
                 <button type="button" class="btn btn-sm btn-danger-outline quick-cancel-btn" style="min-height:30px; padding:3px 10px; font-size:12px;">İptal</button>
               </div>
             `;
@@ -1985,6 +2013,16 @@
       if (e.target.id === 'bizShareModal') closeBizShareModal();
     });
 
+    function openWhatsAppText(msg) {
+      const encoded = encodeURIComponent(msg);
+      const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isMobile) {
+        window.location.href = `whatsapp://send?text=${encoded}`;
+      } else {
+        window.open(`https://wa.me/?text=${encoded}`, '_blank', 'noopener');
+      }
+    }
+
     document.getElementById('bizShareWaTextBtn').addEventListener('click', async () => {
       if (!activeShareBiz) return;
       const text = buildBizShareText(activeShareBiz);
@@ -1999,8 +2037,7 @@
       } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
-      const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
-      window.open(waUrl, '_blank', 'noopener');
+      openWhatsAppText(text);
     });
 
     function buildPdfFromCanvases(canvases) {
@@ -2216,9 +2253,9 @@
       return buildPdfFromCanvases(canvases);
     }
 
-    document.getElementById('downloadAllPaymentsPdfBtn').addEventListener('click', () => {
+    document.getElementById('downloadAllPaymentsPdfBtn').addEventListener('click', async () => {
       if (!currentData || !currentData.businesses || !currentData.businesses.length) {
-        showToast('İndirilecek ödeme kaydı bulunamadı.');
+        showToast('Paylaşılacak ödeme kaydı bulunamadı.');
         return;
       }
       const btn = document.getElementById('downloadAllPaymentsPdfBtn');
@@ -2227,18 +2264,30 @@
       btn.textContent = 'PDF Hazırlanıyor...';
       try {
         const pdfBytes = generateAllPaymentsPdf(currentData);
+        const filename = 'Odenecek_Tutarlar_Listesi.pdf';
+        if (navigator.share) {
+          const file = new File([pdfBytes], filename, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'İşletmelere Ödenecek Tutarlar Listesi' });
+            return;
+          }
+        }
         const blob = new Blob([pdfBytes], { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'Odenecek_Tutarlar_Listesi.pdf';
+        a.download = filename;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
-        showToast('Ödenecek tutarlar listesi (PDF) indiriliyor...');
+        const waMsg = `${currentData.teacher.name} - ${currentData.periodTitle || 'Ödeme Listesi'} (PDF indirildi, WhatsApp üzerinden ekleyip paylaşabilirsiniz.)`;
+        openWhatsAppText(waMsg);
+        showToast('PDF indirildi ve WhatsApp açılıyor...');
       } catch (err) {
-        showToast(err.message || 'PDF oluşturulurken hata oluştu.');
+        if (err && err.name !== 'AbortError') {
+          showToast(err.message || 'PDF oluşturulurken hata oluştu.');
+        }
       } finally {
         btn.disabled = false;
         btn.textContent = origText;
@@ -2384,7 +2433,7 @@
           fallbackTitle,
           ...docs.map((d) => `\n${d.label}:\n${origin}${d.path}`),
         ].join('\n');
-        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        openWhatsAppText(msg);
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         const origin = window.location.protocol === 'https:' ? window.location.origin : 'https://mesemdekont.duckdns.org';
@@ -2392,7 +2441,7 @@
           fallbackTitle,
           ...docs.map((d) => `\n${d.label}:\n${origin}${d.path}`),
         ].join('\n');
-        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+        openWhatsAppText(msg);
       } finally {
         btn.disabled = false;
         btn.textContent = origText;
@@ -2470,12 +2519,10 @@
             return;
           }
         }
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF)\n' + pdfUrl)}`;
-        window.open(waUrl, '_blank', 'noopener');
+        openWhatsAppText(doc.title + ' (PDF)\n' + pdfUrl);
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        const waUrl = `https://wa.me/?text=${encodeURIComponent(doc.title + ' (PDF)\n' + pdfUrl)}`;
-        window.open(waUrl, '_blank', 'noopener');
+        openWhatsAppText(doc.title + ' (PDF)\n' + pdfUrl);
       } finally {
         btn.disabled = false;
         btn.textContent = origText;

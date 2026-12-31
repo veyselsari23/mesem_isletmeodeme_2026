@@ -19,6 +19,7 @@ const {
   getOrCreateTeacher,
   getActivePeriod,
   getPeriodById,
+  resolveUploadFilePath,
   isDataEntryOpen,
 } = require('./src/db');
 const {
@@ -47,7 +48,17 @@ app.use('/api', (_req, res, next) => {
   res.setHeader('Expires', '0');
   next();
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+    },
+  })
+);
 
 const DOWNLOADABLE_DOCS = {
   'fesih-dilekcesi': {
@@ -581,8 +592,9 @@ app.delete('/api/admin/periods/:id', requireAdmin, (req, res) => {
     }
     db.exec('COMMIT');
 
-    if (period.payment_file_path && fs.existsSync(period.payment_file_path)) {
-      fs.unlink(period.payment_file_path, () => {});
+    const fileToRemove = resolveUploadFilePath(period.payment_file_path);
+    if (fileToRemove) {
+      fs.unlink(fileToRemove, () => {});
     }
 
     res.json({ ok: true });
@@ -1019,7 +1031,8 @@ app.get('/api/admin/reports', requireAdmin, (req, res) => {
 app.get('/api/admin/export-original', requireAdmin, (req, res) => {
   const periodId = req.query.periodId ? Number(req.query.periodId) : null;
   const period = getPeriodById(periodId);
-  if (!period || !period.payment_file_path || !fs.existsSync(period.payment_file_path)) {
+  const filePath = resolveUploadFilePath(period?.payment_file_path);
+  if (!period || !filePath) {
     return res.status(404).json({ error: 'Orijinal ödeme listesi dosyası bulunamadı.' });
   }
   const origName = period.payment_file_name || 'orijinal_odeme_listesi.xls';
@@ -1028,7 +1041,7 @@ app.get('/api/admin/export-original', requireAdmin, (req, res) => {
     'Content-Disposition',
     `attachment; filename="orijinal_odeme_listesi.xls"; filename*=UTF-8''${encodeURIComponent(origName)}`
   );
-  res.sendFile(path.resolve(period.payment_file_path));
+  res.sendFile(path.resolve(filePath));
 });
 
 app.get('/api/admin/export', requireAdmin, (req, res) => {

@@ -230,6 +230,14 @@ function getPeriodById(periodId) {
   return db.prepare('SELECT * FROM periods WHERE id = ?').get(Number(periodId)) || null;
 }
 
+function resolveUploadFilePath(storedPath) {
+  if (!storedPath) return null;
+  if (fs.existsSync(storedPath)) return storedPath;
+  const fallback = path.join(UPLOADS_DIR, path.basename(storedPath));
+  if (fs.existsSync(fallback)) return fallback;
+  return null;
+}
+
 function getOrCreateTeacher(name) {
   const cleanName = String(name || '').trim();
   const norm = normalizeTr(cleanName);
@@ -267,6 +275,7 @@ module.exports = {
   getOrCreateTeacher,
   getActivePeriod,
   getPeriodById,
+  resolveUploadFilePath,
   isDataEntryOpen,
   maskTc,
   hashTc,
