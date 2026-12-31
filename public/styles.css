@@ -1,21 +1,40 @@
 :root {
-  --bg: #f1f5f9;
+  --bg: #f6f7f9;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --text: #0f172a;
+  --surface-2: #f1f4f8;
+  --text: #1e293b;
   --muted: #64748b;
-  --border: #e2e8f0;
-  --primary: #0f4c81;
-  --primary-hover: #0b3a63;
-  --primary-soft: #e0f2fe;
+  --border: #e5e7eb;
+  --primary: #0f766e;
+  --primary-hover: #0d625b;
+  --primary-soft: rgba(15, 118, 110, 0.09);
   --success: #15803d;
-  --success-soft: #dcfce7;
+  --success-soft: rgba(21, 128, 61, 0.09);
   --warning: #b45309;
-  --warning-soft: #fef3c7;
+  --warning-soft: rgba(180, 83, 9, 0.10);
   --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --radius: 14px;
-  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --danger-soft: rgba(185, 28, 28, 0.08);
+  --radius: 10px;
+  --shadow: none;
+}
+
+html[data-theme="dark"] {
+  --bg: #050507;
+  --surface: #0f1014;
+  --surface-2: #17191f;
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+  --border: #242730;
+  --primary: #2dd4bf;
+  --primary-hover: #14b8a6;
+  --primary-soft: rgba(45, 212, 191, 0.12);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --shadow: none;
 }
 
 * {
@@ -30,6 +49,7 @@ body {
   color: var(--text);
   line-height: 1.45;
   font-size: 15px;
+  font-weight: 400;
 }
 
 button, input, select, textarea {
@@ -44,7 +64,7 @@ button, input, select, textarea {
   gap: 8px;
   min-height: 44px;
   padding: 10px 16px;
-  border-radius: 10px;
+  border-radius: 6px;
   border: 1px solid transparent;
   font-weight: 600;
   cursor: pointer;
@@ -57,43 +77,62 @@ button, input, select, textarea {
 }
 
 .btn-primary {
-  background: var(--primary);
-  color: #fff;
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.06) 0%, rgba(20, 184, 166, 0.13) 100%);
+  border: 1px solid rgba(15, 118, 110, 0.24);
+  color: #0f766e;
 }
-.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:hover { background: linear-gradient(135deg, rgba(15, 118, 110, 0.11) 0%, rgba(20, 184, 166, 0.18) 100%); }
+html[data-theme="dark"] .btn-primary {
+  background: linear-gradient(135deg, rgba(45, 212, 191, 0.08) 0%, rgba(56, 189, 248, 0.15) 100%);
+  border-color: rgba(45, 212, 191, 0.30);
+  color: #5eead4;
+}
 
 .btn-success {
-  background: var(--success);
-  color: #fff;
+  background: linear-gradient(135deg, rgba(21, 128, 61, 0.06) 0%, rgba(34, 197, 94, 0.13) 100%);
+  border: 1px solid rgba(21, 128, 61, 0.24);
+  color: #15803d;
+}
+.btn-success:hover { background: linear-gradient(135deg, rgba(21, 128, 61, 0.11) 0%, rgba(34, 197, 94, 0.18) 100%); }
+html[data-theme="dark"] .btn-success {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.08) 0%, rgba(16, 185, 129, 0.15) 100%);
+  border-color: rgba(74, 222, 128, 0.30);
+  color: #86efac;
 }
 
 .btn-outline {
   background: var(--surface);
-  border-color: var(--border);
+  border: 1px solid var(--border);
   color: var(--text);
 }
 .btn-outline:hover { background: var(--surface-2); }
 
 .btn-danger-outline {
-  background: var(--surface);
-  border-color: #fecaca;
-  color: var(--danger);
+  background: var(--danger-soft);
+  border: 1px solid rgba(185, 28, 28, 0.25);
+  color: #b91c1c;
+}
+html[data-theme="dark"] .btn-danger-outline {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.32);
+  color: #fca5a5;
 }
 
 .btn-sm {
   min-height: 36px;
   padding: 6px 12px;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 .input, .select {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
   background: var(--surface);
+  color: var(--text);
   outline: none;
 }
 .input:focus, .select:focus {
@@ -119,9 +158,9 @@ button, input, select, textarea {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 .hidden { display: none !important; }
