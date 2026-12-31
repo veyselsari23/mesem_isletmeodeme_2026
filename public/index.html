@@ -514,6 +514,45 @@
       50% { transform: translateX(120%); }
       100% { transform: translateX(240%); }
     }
+
+    /* Fesih Dilekçesi Bar (her durumda erişilebilir) */
+    .fesih-dock {
+      padding: 12px 16px 0;
+      margin-top: auto;
+    }
+    .fesih-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .fesih-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fesih-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fesih-card-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .fesih-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
@@ -539,9 +578,9 @@
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
         </div>
-        <h2 style="margin: 0 0 8px; font-size: 21px; color: var(--danger);">Sistem Kapandı</h2>
-        <p id="systemClosedMsg" style="margin: 0 0 20px; color: var(--muted); font-size: 14px;">
-          Veri girişi yönetici tarafından kapatılmıştır. Şu anda yeni kayıt veya düzenleme yapılamaz.
+        <h2 style="margin: 0 0 8px; font-size: 21px; color: var(--danger);">Veri Girişi Kapalı</h2>
+        <p id="systemClosedMsg" style="margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.55;">
+          Dekont takip sistemi ayın 1-8'i arası açık kalmaktadır. Ödemeler çıktığında sistem açılacak, her ayın 8. akşamı kapatılacaktır.
         </p>
         <button id="retryStatusBtn" type="button" class="btn btn-outline" style="width: 100%;">Tekrar Kontrol Et</button>
       </div>
@@ -637,6 +676,26 @@
 
         <div id="businessList" style="display: block;"></div>
       </main>
+    </div>
+
+    <!-- Fesih Dilekçesi (Sistem kapalıyken de her zaman erişilebilir) -->
+    <div class="fesih-dock">
+      <div class="fesih-card">
+        <div class="fesih-card-head">
+          <div>
+            <div class="fesih-card-title">📄 Fesih Dilekçesi (PDF)</div>
+            <div class="fesih-card-sub">Sistem kapalı olsa bile indirip paylaşabilirsiniz</div>
+          </div>
+        </div>
+        <div class="fesih-actions">
+          <a id="downloadFesihBtn" href="/FesihDilekcesi.pdf" download="FesihDilekcesi.pdf" class="btn btn-sm btn-outline">
+            📥 İndir
+          </a>
+          <button id="shareFesihWaBtn" type="button" class="btn btn-sm btn-success" style="background:#16a34a;">
+            💬 WhatsApp'a Gönder
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -746,7 +805,7 @@
       const res = await fetch(url, { ...options, headers, cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (res.status === 403 && data.systemClosed) {
-        showSystemClosed(data.error);
+        showSystemClosed();
         const err = new Error(data.error || 'Sistem kapandı.');
         err.systemClosed = true;
         throw err;
@@ -755,12 +814,11 @@
       return data;
     }
 
-    function showSystemClosed(msg) {
+    function showSystemClosed() {
       closeSheet();
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('systemClosedView').classList.remove('hidden');
-      if (msg) document.getElementById('systemClosedMsg').textContent = msg;
     }
 
     async function checkSystemOpen() {
@@ -1246,6 +1304,39 @@
 
     document.getElementById('retryStatusBtn').addEventListener('click', () => {
       init();
+    });
+
+    document.getElementById('shareFesihWaBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('shareFesihWaBtn');
+      const pdfUrl = `${window.location.origin}/FesihDilekcesi.pdf`;
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Hazırlanıyor...';
+      try {
+        if (navigator.share) {
+          const res = await fetch('/FesihDilekcesi.pdf', { cache: 'no-store' });
+          if (!res.ok) throw new Error('Dosya alınamadı.');
+          const blob = await res.blob();
+          const file = new File([blob], 'FesihDilekcesi.pdf', { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: 'Fesih Dilekçesi',
+              text: 'İşletmelerde Beceri Eğitimi Sözleşmesi Fesih Bildirimi',
+            });
+            return;
+          }
+        }
+        const waUrl = `https://wa.me/?text=${encodeURIComponent('Fesih Dilekçesi (PDF): ' + pdfUrl)}`;
+        window.open(waUrl, '_blank', 'noopener');
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent('Fesih Dilekçesi (PDF): ' + pdfUrl)}`;
+        window.open(waUrl, '_blank', 'noopener');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     document.addEventListener('visibilitychange', () => {
